@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>シティラジオ</title>
+<meta name="description" content="無料で流れているシティポップ・80s R&B・ジャズ・フュージョン・NHK・コミュニティFMを聞けるWebアプリ">
+<meta name="theme-color" content="#1d1440">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="シティラジオ">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="title">
+    <img src="icons/icon-192.png" alt="" width="40" height="40">
+    <h1>シティラジオ</h1>
+    <span class="byline"><span id="appname">シティラジオ by Urushihara</span> <span id="version">v1.0.0</span></span>
+  </div>
+  <button id="updateBtn" class="update">更新</button>
+</header>
+<main>
+  <div id="errors" class="errors" hidden></div>
+  <div id="now" class="now" hidden></div>
+  <div id="progress" class="progress" hidden></div>
+  <p class="hint">局を押すと再生、もう一度押すと停止。☆でお気に入り。</p>
+  <div id="favorites"></div>
+  <div id="lists"></div>
+  <footer>無料で公開されている配信だけを使っています。有料の局・エリア外の局は入っていません。</footer>
+</main>
+<audio id="player" preload="none" playsinline></audio>
+<script src="stations.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

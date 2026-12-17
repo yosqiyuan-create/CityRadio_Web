@@ -1,0 +1,556 @@
+/* シティラジオ by Urushihara — Web版 */
+(() => {
+  'use strict';
+
+  const VERSION = 'v1.0.0';
+  const APP_TITLE = 'シティラジオ by Urushihara';
+  const START_TIMEOUT_MS = 15000;   // これ以内に音が出なければ次の配信先へ
+  const STALL_LIMIT_MS = 25000;     // 再生中にこれ以上止まったら再接続
+  const CHECK_TIMEOUT_MS = 9000;
+  const CHECK_PARALLEL = 6;
+  const LS = { favs: 'cr.favs.v1', area: 'cr.nhkArea.v1', checks: 'cr.checks.v1', open: 'cr.openPrefs.v1' };
+
+  // ---------- 保存 ----------
+  const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch { return d; } };
+  const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { report('保存できませんでした', describe(e)); } };
+
+  let favorites = load(LS.favs, []);
+  let nhkArea = load(LS.area, 'tokyo');
+  let checks = load(LS.checks, {});          // id -> { ok, url, reason, at }
+  let openPrefs = new Set(load(LS.open, ['沖縄県']));
+  let checking = { done: 0, total: 0, running: false };
+  let search = '';
+
+  // ---------- 局 ----------
+  const categories = window.CR_CATEGORIES || [];
+  const areas = window.CR_NHK_AREAS || [];
+  const nhkStations = () => {
+    const a = areas.find(x => x.key === nhkArea) || areas[0];
+    return [
+      { id: `nhk-r1-${a.key}`, name: 'NHKラジオ第1', sub: `らじる★らじる・${a.title}`, urls: [a.r1] },
+      { id: `nhk-r2-${a.key}`, name: 'NHKラジオ第2', sub: `らじる★らじる・${a.title}`, urls: [a.r2] },
+      { id: `nhk-fm-${a.key}`, name: 'NHK-FM', sub: `らじる★らじる・${a.title}`, urls: [a.fm] },
+    ];
+  };
+  const stationsOf = key => key === 'nhk' ? nhkStations() : (categories.find(c => c.key === key)?.stations || []);
+  const allStations = () => categories.flatMap(c => stationsOf(c.key));
+  const byId = id => allStations().find(s => s.id === id)
+    || areas.flatMap(a => ['r1', 'r2', 'fm'].map(ch => ({ id: `nhk-${ch}-${a.key}`, name: ch === 'r1' ? 'NHKラジオ第1' : ch === 'r2' ? 'NHKラジオ第2' : 'NHK-FM', sub: `らじる★らじる・${a.title}`, urls: [a[ch]] }))).find(s => s.id === id);
+
+  // ---------- エラー（全文） ----------
+  const errors = [];
+  const describe = e => {
+    if (!e) return '（詳細なし）';
+    if (typeof e === 'string') return e;
+    const parts = [];
+    if (e.name) parts.push(`種類: ${e.name}`);
+    if (e.message) parts.push(`内容: ${e.message}`);
+    if (e.code !== undefined) parts.push(`コード: ${e.code}`);
+    if (e instanceof MediaError || (e.code && e.MEDIA_ERR_NETWORK !== undefined)) {
+      const names = { 1: '再生が中止されました(MEDIA_ERR_ABORTED)', 2: 'ネットワークエラー(MEDIA_ERR_NETWORK)', 3: '音声を解読できません(MEDIA_ERR_DECODE)', 4: 'この形式・配信先には対応していないか、配信先が見つかりません(MEDIA_ERR_SRC_NOT_SUPPORTED)' };
+      parts.push(`説明: ${names[e.code] || '不明'}`);
+    }
+    if (e.stack) parts.push(`スタック: ${e.stack}`);
+    if (!parts.length) { try { parts.push(JSON.stringify(e)); } catch { parts.push(String(e)); } }
+    return parts.join('\n');
+  };
+  const stamp = () => {
+    const d = new Date(), p = n => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+  };
+  function report(title, detail) {
+    errors.unshift({ at: stamp(), title, detail: String(detail ?? '') });
+    if (errors.length > 100) errors.length = 100;
+    renderErrors();
+  }
+  window.addEventListener('error', ev => report('アプリ内でエラーが起きました', `${ev.message}\n場所: ${ev.filename}:${ev.lineno}:${ev.colno}\n${ev.error?.stack || ''}`));
+  window.addEventListener('unhandledrejection', ev => report('アプリ内で処理されなかったエラー', describe(ev.reason)));
+
+  const hiddenText = () => {
+    const list = allStations().filter(s => checks[s.id] && !checks[s.id].ok);
+    if (!list.length) return '';
+    return '【鳴らせなかったため一覧に並べていない局】\n' + list.map(s => `・${s.name}（${s.sub}）\n${checks[s.id].reason}`).join('\n');
+  };
+  const allErrorText = () => [
+    `${APP_TITLE} ${VERSION} エラー全文`,
+    `端末: ${navigator.userAgent}`,
+    `表示: ${isStandalone() ? 'ホーム画面のアプリ' : 'ブラウザ'}`,
+    `時刻: ${stamp()}`,
+    '',
+    ...errors.map(e => `[${e.at}] ${e.title}\n${e.detail}\n`),
+    hiddenText(),
+  ].join('\n');
+
+  async function copyText(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, text.length);
+      let ok = false; try { ok = document.execCommand('copy'); } catch { ok = false; }
+      ta.remove();
+      return ok;
+    }
+  }
+
+  const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+
+  // ---------- 再生 ----------
+  const audio = document.getElementById('player');
+  let current = null;        // 再生中（または接続中）の局
+  let lastStation = null;    // ロック画面の▶で再開する局
+  let state = 'idle';        // idle | connecting | playing
+  let statusText = '';
+  let gen = 0;               // 古い処理を無視するための番号
+  let reconnects = 0;
+  let userStopped = true;
+  let stallTimer = null;
+  let resumeTimer = null;
+
+  function setState(s, text = '') { state = s; statusText = text; renderNowPlaying(); renderLists(); updateMediaSession(); }
+
+  function stopAudio() {
+    clearTimeout(stallTimer);
+    audio.pause();
+    audio.removeAttribute('src');
+    try { audio.load(); } catch { /* 無視 */ }
+  }
+
+  function stop() {
+    gen++;
+    userStopped = true;
+    clearInterval(resumeTimer); resumeTimer = null;
+    stopAudio();
+    current = null;
+    setState('idle');
+  }
+
+  function toggle(id) {
+    const s = byId(id);
+    if (!s) return;
+    if (current && current.id === s.id) { stop(); return; }
+    reconnects = 0;
+    play(s);
+  }
+
+  function play(station) {
+    const my = ++gen;
+    userStopped = false;
+    clearInterval(resumeTimer); resumeTimer = null;
+    current = station;
+    lastStation = station;
+    setState('connecting', '接続中…');
+    // iPhoneは押した瞬間にplay()を呼ばないと音を出させてくれないため、最初の候補はここで同期的に開始する
+    const preferred = checks[station.id]?.ok && checks[station.id].url ? [checks[station.id].url] : [];
+    const urls = [...new Set([...preferred, ...station.urls])];
+    run(station, urls, my);
+  }
+
+  function attempt(url, my) {
+    return new Promise(resolve => {
+      let done = false;
+      const finish = v => {
+        if (done) return; done = true;
+        audio.removeEventListener('playing', onPlaying);
+        audio.removeEventListener('error', onError);
+        clearTimeout(timer);
+        resolve(v);
+      };
+      const onPlaying = () => finish(null);
+      const onError = () => finish(describe(audio.error) || '再生エラー');
+      audio.addEventListener('playing', onPlaying);
+      audio.addEventListener('error', onError);
+      const timer = setTimeout(() => finish(`${START_TIMEOUT_MS / 1000}秒以内に音が出ませんでした（応答なし）`), START_TIMEOUT_MS);
+      clearTimeout(stallTimer);
+      audio.src = url;
+      const p = audio.play();
+      if (p && p.catch) p.catch(e => {
+        if (e && e.name === 'AbortError') return; // src切替によるもの。errorイベント側で判断
+        if (e && e.name === 'NotAllowedError') finish('iPhoneが自動再生を止めました。もう一度局を押してください。\n' + describe(e));
+        else finish(describe(e));
+      });
+      if (my !== gen) finish('（別の局に切り替えました）');
+    });
+  }
+
+  async function run(station, urls, my) {
+    const failures = [];
+    const tryList = async list => {
+      for (let i = 0; i < list.length; i++) {
+        if (my !== gen) return true;
+        setState('connecting', `接続中…（${i + 1}/${list.length}）`);
+        const err = await attempt(list[i], my);
+        if (my !== gen) return true;
+        if (!err) return true;
+        failures.push(`${list[i]}\n   → ${err}`);
+      }
+      return false;
+    };
+    let ok = await tryList(urls);
+    if (!ok && station.lookup && my === gen) {
+      setState('connecting', '別の配信先を検索中…');
+      try {
+        const found = (await radioBrowser(station.lookup)).filter(u => !urls.includes(u));
+        if (!found.length) failures.push(`radio-browser.info で「${station.lookup}」の別の配信先（https）は見つかりませんでした`);
+        ok = await tryList(found);
+      } catch (e) {
+        failures.push('radio-browser.info の検索に失敗: ' + describe(e));
+      }
+    }
+    if (my !== gen) return;
+    if (ok) {
+      setState('playing');
+      return;
+    }
+    stopAudio();
+    current = null;
+    userStopped = true;
+    // 鳴らせなかった局は一覧から外す（次に開いた時にもう一度確認します）
+    checks[station.id] = { ok: false, reason: failures.join('\n'), at: Date.now() };
+    save(LS.checks, checks);
+    setState('idle');
+    report(`「${station.name}」を再生できませんでした`,
+      `試した配信先と理由（全${failures.length}件）:\n` + failures.map((f, i) => `${i + 1}. ${f}`).join('\n'));
+  }
+
+  // 再生中の途切れ・停止の見張り
+  audio.addEventListener('playing', () => {
+    clearTimeout(stallTimer);
+    clearInterval(resumeTimer); resumeTimer = null;
+    if (current && state !== 'playing' && gen) { state = 'playing'; statusText = ''; renderNowPlaying(); renderLists(); updateMediaSession(); }
+  });
+  const onStall = () => {
+    if (!current || state !== 'playing') return;
+    statusText = '電波待ち（バッファ中）…'; renderNowPlaying();
+    clearTimeout(stallTimer);
+    const my = gen;
+    stallTimer = setTimeout(() => { if (my === gen && audio.paused === false && audio.readyState < 3) dropped('25秒間音が止まったままでした'); }, STALL_LIMIT_MS);
+  };
+  audio.addEventListener('waiting', onStall);
+  audio.addEventListener('stalled', onStall);
+  audio.addEventListener('error', () => { if (current && state === 'playing') dropped(describe(audio.error)); });
+  audio.addEventListener('ended', () => { if (current && state === 'playing') dropped('配信側で放送が終了しました'); });
+
+  // 電話などで止められた時：止まった理由が自分の操作でなければ、少しずつ再開を試みる
+  audio.addEventListener('pause', () => {
+    if (userStopped || !current || state !== 'playing' || resumeTimer) return;
+    const station = current;
+    statusText = '一時停止中（電話など）— 終わったら自動で再開します'; renderNowPlaying();
+    let tries = 0;
+    clearInterval(resumeTimer);
+    resumeTimer = setInterval(() => {
+      tries++;
+      if (userStopped || current !== station || tries > 180) { clearInterval(resumeTimer); resumeTimer = null; return; }
+      if (!audio.paused) { clearInterval(resumeTimer); resumeTimer = null; return; }
+      // ライブ配信なので、つなぎ直して最新の音から再開する
+      const src = audio.currentSrc || audio.src;
+      if (src) { audio.src = src; }
+      audio.play().catch(() => { /* 通話中はまだ鳴らせない。次の回に再試行 */ });
+    }, 5000);
+  });
+
+  function dropped(reason) {
+    const s = current;
+    if (!s) return;
+    if (reconnects < 2) {
+      reconnects++;
+      report(`「${s.name}」が途切れたので再接続します（${reconnects}回目）`, reason);
+      play(s);
+    } else {
+      report(`「${s.name}」が何度も途切れたため停止しました`, reason);
+      stop();
+    }
+  }
+
+  async function radioBrowser(name) {
+    const hosts = ['https://de1.api.radio-browser.info', 'https://de2.api.radio-browser.info', 'https://fi1.api.radio-browser.info', 'https://all.api.radio-browser.info'];
+    let last;
+    for (const h of hosts) {
+      try {
+        const r = await fetchWithTimeout(`${h}/json/stations/byname/${encodeURIComponent(name)}?hidebroken=true&order=clickcount&reverse=true&limit=10`, {}, 8000);
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        const arr = await r.json();
+        const urls = [];
+        for (const it of arr) for (const k of ['url_resolved', 'url']) {
+          const u = it[k];
+          if (u && u.startsWith('https://') && !urls.includes(u)) urls.push(u);
+        }
+        return urls.slice(0, 6);
+      } catch (e) { last = e; }
+    }
+    throw last || new Error('radio-browser.info に接続できませんでした');
+  }
+
+  // ---------- ロック画面・コントロールセンター ----------
+  function updateMediaSession() {
+    if (!('mediaSession' in navigator)) return;
+    const s = current || lastStation;
+    try {
+      if (s) {
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title: s.name,
+          artist: s.sub,
+          album: APP_TITLE,
+          artwork: [
+            { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+            { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' },
+          ],
+        });
+      }
+      navigator.mediaSession.playbackState = current ? (state === 'playing' ? 'playing' : 'paused') : 'paused';
+    } catch (e) { /* 古いiOSでは一部未対応 */ }
+  }
+  if ('mediaSession' in navigator) {
+    const set = (a, h) => { try { navigator.mediaSession.setActionHandler(a, h); } catch { /* 未対応 */ } };
+    set('play', () => { if (!current && lastStation) { reconnects = 0; play(lastStation); } else if (current && audio.paused) { audio.play().catch(e => report('再生を再開できませんでした', describe(e))); } });
+    set('pause', () => stop());
+    set('stop', () => stop());
+    for (const a of ['seekbackward', 'seekforward', 'seekto', 'previoustrack', 'nexttrack']) set(a, null);
+  }
+
+  // ---------- 局の確認（鳴らせない局は並べない） ----------
+  function fetchWithTimeout(url, opts, ms) {
+    const ctl = new AbortController();
+    const t = setTimeout(() => ctl.abort(), ms);
+    return fetch(url, { ...opts, signal: ctl.signal, cache: 'no-store' }).finally(() => clearTimeout(t));
+  }
+
+  async function probe(url) {
+    if (!url.startsWith('https://')) return { ok: false, reason: 'httpsではないため、iPhoneのWeb版では鳴らせません' };
+    const isHls = /\.m3u8(\?|$)/i.test(url);
+    if (isHls) {
+      try {
+        const r = await fetchWithTimeout(url, { mode: 'cors' }, CHECK_TIMEOUT_MS);
+        if (!r.ok) return { ok: false, reason: `HTTP ${r.status} ${r.statusText}` };
+        const t = await r.text();
+        if (!t.trim().startsWith('#EXTM3U')) return { ok: false, reason: '配信の目録（m3u8）の中身が正しくありません: ' + t.slice(0, 200) };
+        return { ok: true };
+      } catch (e) {
+        if (e.name === 'AbortError') return { ok: false, reason: `${CHECK_TIMEOUT_MS / 1000}秒以内に応答がありませんでした` };
+        // 配信元が他サイトからの読み取りを許していないだけの場合があるので、到達だけ確かめる
+      }
+    }
+    try {
+      const ctl = new AbortController();
+      const t = setTimeout(() => ctl.abort(), CHECK_TIMEOUT_MS);
+      await fetch(url, { mode: 'no-cors', signal: ctl.signal, cache: 'no-store' });
+      clearTimeout(t);
+      ctl.abort(); // 音声本体は読まない
+      return { ok: true };
+    } catch (e) {
+      if (e.name === 'AbortError') return { ok: false, reason: `${CHECK_TIMEOUT_MS / 1000}秒以内に応答がありませんでした` };
+      return { ok: false, reason: '配信先に接続できませんでした（' + describe(e).replace(/\n/g, ' ') + '）' };
+    }
+  }
+
+  async function checkStation(s) {
+    const reasons = [];
+    for (const u of s.urls) {
+      const r = await probe(u);
+      if (r.ok) return { ok: true, url: u, at: Date.now() };
+      reasons.push(`${u}\n   → ${r.reason}`);
+    }
+    return { ok: false, reason: reasons.join('\n'), at: Date.now() };
+  }
+
+  async function checkAll() {
+    if (checking.running) return;
+    if (!navigator.onLine) { report('オフラインのため局の確認をしませんでした', '前回の確認結果で一覧を表示しています。'); return; }
+    const list = allStations();
+    checking = { done: 0, total: list.length, running: true };
+    renderProgress();
+    let i = 0;
+    const worker = async () => {
+      while (i < list.length) {
+        const s = list[i++];
+        try { checks[s.id] = await checkStation(s); } catch (e) { checks[s.id] = { ok: false, reason: describe(e), at: Date.now() }; }
+        checking.done++;
+        renderProgress();
+        renderListsSoon();
+      }
+    };
+    await Promise.all(Array.from({ length: CHECK_PARALLEL }, worker));
+    checking.running = false;
+    save(LS.checks, checks);
+    renderProgress();
+    renderLists();
+    renderErrors();
+  }
+
+  const visible = s => checks[s.id]?.ok === true || (current && current.id === s.id);
+
+  // ---------- 画面 ----------
+  const $ = sel => document.querySelector(sel);
+  const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  function rowHTML(s) {
+    const active = current && current.id === s.id;
+    const fav = favorites.includes(s.id);
+    const icon = !active ? '▶' : (state === 'connecting' ? '…' : '■');
+    return `<li class="row${active ? ' active' : ''}">
+      <button class="play" data-id="${esc(s.id)}" aria-label="${esc(s.name)}を${active ? '止める' : '再生'}">
+        <span class="icon">${icon}</span>
+        <span class="text"><span class="name">${esc(s.name)}</span><span class="sub">${esc(s.sub)}${s.pref ? '・' + esc(s.pref) : ''}</span></span>
+      </button>
+      <button class="fav${fav ? ' on' : ''}" data-fav="${esc(s.id)}" aria-label="${fav ? 'お気に入りから外す' : 'お気に入りに入れる'}">${fav ? '★' : '☆'}</button>
+    </li>`;
+  }
+
+  let listTimer = null;
+  const renderListsSoon = () => { if (!listTimer) listTimer = setTimeout(() => { listTimer = null; renderLists(); }, 250); };
+
+  function renderLists() {
+    // お気に入り
+    const favStations = favorites.map(byId).filter(Boolean);
+    $('#favorites').innerHTML = favStations.length
+      ? `<h2>★ お気に入り</h2><ul>${favStations.map(rowHTML).join('')}</ul>` : '';
+
+    const html = [];
+    for (const c of categories) {
+      const list = stationsOf(c.key).filter(visible);
+      if (c.key === 'nhk') {
+        const opts = areas.map(a => `<option value="${a.key}"${a.key === nhkArea ? ' selected' : ''}>${esc(a.title)}</option>`).join('');
+        html.push(`<section><h2>NHK</h2><label class="area">地域 <select id="nhkArea">${opts}</select></label>`
+          + (list.length ? `<ul>${list.map(rowHTML).join('')}</ul>` : `<p class="note">${checking.running ? '確認中…' : 'この地域のNHKは今は鳴らせないため並べていません'}</p>`)
+          + `</section>`);
+        continue;
+      }
+      if (c.key === 'community') {
+        const q = search.trim();
+        let body;
+        if (q) {
+          const hits = list.filter(s => s.name.includes(q) || (s.pref || '').includes(q) || s.sub.includes(q));
+          body = hits.length ? `<ul>${hits.map(rowHTML).join('')}</ul>` : '<p class="note">見つかりませんでした</p>';
+        } else {
+          const groups = new Map();
+          for (const s of list) { const p = s.pref || 'その他'; if (!groups.has(p)) groups.set(p, []); groups.get(p).push(s); }
+          body = [...groups.entries()].map(([p, ss]) =>
+            `<details data-pref="${esc(p)}"${openPrefs.has(p) ? ' open' : ''}><summary>${esc(p)}（${ss.length}）</summary><ul>${ss.map(rowHTML).join('')}</ul></details>`).join('');
+          if (!body) body = `<p class="note">${checking.running ? '確認中…' : '今は鳴らせる局がありません'}</p>`;
+        }
+        html.push(`<section><h2>コミュニティFM（${list.length}局）</h2>
+          <input id="search" type="search" placeholder="局名・都道府県で探す" value="${esc(search)}" autocomplete="off">
+          <div id="communityBody">${body}</div></section>`);
+        continue;
+      }
+      html.push(`<section><h2>${esc(c.title)}</h2>${list.length ? `<ul>${list.map(rowHTML).join('')}</ul>` : `<p class="note">${checking.running ? '確認中…' : '今は鳴らせる局がありません'}</p>`}</section>`);
+    }
+    const focused = document.activeElement && document.activeElement.id === 'search';
+    const pos = focused ? document.activeElement.selectionStart : 0;
+    $('#lists').innerHTML = html.join('');
+    if (focused) { const el = $('#search'); el.focus(); try { el.setSelectionRange(pos, pos); } catch { /* 無視 */ } }
+  }
+
+  function renderNowPlaying() {
+    const el = $('#now');
+    if (!current) { el.hidden = true; el.innerHTML = ''; return; }
+    el.hidden = false;
+    const label = state === 'playing' ? (statusText || '再生中') : (statusText || '接続中…');
+    el.innerHTML = `<div class="nowtext"><div class="nowname">${esc(current.name)}</div><div class="nowstate ${state}">${esc(label)}</div></div>
+      <button id="stopBtn" aria-label="停止">■ 停止</button>`;
+  }
+
+  function renderProgress() {
+    const el = $('#progress');
+    if (checking.running) {
+      el.hidden = false;
+      el.textContent = `鳴らせる局を確認中… ${checking.done}/${checking.total}`;
+    } else el.hidden = true;
+  }
+
+  function renderErrors() {
+    const el = $('#errors');
+    const hidden = hiddenText();
+    if (!errors.length && !hidden) { el.hidden = true; el.innerHTML = ''; return; }
+    el.hidden = false;
+    el.innerHTML = `<h2>エラー・聞けない局（全文）</h2>
+      <div class="errbtns"><button id="copyErr">エラーを全部コピー</button><button id="clearErr" class="ghost">消す</button></div>
+      ${errors.map(e => `<pre>[${esc(e.at)}] ${esc(e.title)}\n${esc(e.detail)}</pre>`).join('')}
+      ${hidden ? `<details><summary>並べていない局と理由</summary><pre>${esc(hidden)}</pre></details>` : ''}`;
+  }
+
+  // ---------- 操作 ----------
+  document.addEventListener('click', async ev => {
+    const t = ev.target.closest('button');
+    if (!t) return;
+    if (t.dataset.id) { toggle(t.dataset.id); return; }
+    if (t.dataset.fav) {
+      const id = t.dataset.fav;
+      favorites = favorites.includes(id) ? favorites.filter(x => x !== id) : [...favorites, id];
+      save(LS.favs, favorites);
+      renderLists();
+      return;
+    }
+    if (t.id === 'stopBtn') { stop(); return; }
+    if (t.id === 'copyErr') {
+      const ok = await copyText(allErrorText());
+      t.textContent = ok ? 'コピーしました' : 'コピーできませんでした（長押しで選んでください）';
+      setTimeout(() => { t.textContent = 'エラーを全部コピー'; }, 2500);
+      return;
+    }
+    if (t.id === 'clearErr') { errors.length = 0; renderErrors(); return; }
+    if (t.id === 'updateBtn') { await updateApp(t); return; }
+  });
+  document.addEventListener('change', ev => {
+    if (ev.target.id === 'nhkArea') {
+      nhkArea = ev.target.value; save(LS.area, nhkArea);
+      renderLists();
+      const pending = nhkStations().filter(s => !checks[s.id]);
+      Promise.all(pending.map(async s => { checks[s.id] = await checkStation(s); })).then(() => { save(LS.checks, checks); renderLists(); renderErrors(); });
+    }
+  });
+  document.addEventListener('input', ev => {
+    if (ev.target.id === 'search') { search = ev.target.value; renderLists(); }
+  });
+  document.addEventListener('toggle', ev => {
+    const d = ev.target;
+    if (d.tagName === 'DETAILS' && d.dataset.pref) {
+      if (d.open) openPrefs.add(d.dataset.pref); else openPrefs.delete(d.dataset.pref);
+      save(LS.open, [...openPrefs]);
+    }
+  }, true);
+
+  // ---------- 更新ボタン ----------
+  async function updateApp(btn) {
+    btn.disabled = true;
+    btn.textContent = '更新中…';
+    try {
+      if ('serviceWorker' in navigator) {
+        const reg = await navigator.serviceWorker.getRegistration();
+        if (reg) {
+          await reg.update();
+          const w = reg.waiting || reg.installing;
+          if (w) w.postMessage('skipWaiting');
+        }
+      }
+      if ('caches' in window) {
+        for (const k of await caches.keys()) if (k.startsWith('cityradio-')) await caches.delete(k);
+      }
+      localStorage.removeItem(LS.checks); // 局の確認もやり直す（お気に入りは残す）
+      location.reload();
+    } catch (e) {
+      report('更新に失敗しました', describe(e));
+      btn.disabled = false;
+      btn.textContent = '更新';
+    }
+  }
+
+  // ---------- 起動 ----------
+  function start() {
+    $('#version').textContent = VERSION;
+    $('#appname').textContent = APP_TITLE;
+    if (!areas.some(a => a.key === nhkArea)) nhkArea = 'tokyo';
+    renderLists();
+    renderErrors();
+    renderNowPlaying();
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js').catch(e => report('オフライン用の準備（Service Worker）に失敗しました', describe(e)));
+      let reloaded = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => { if (!reloaded && document.visibilityState === 'visible' && !current) { reloaded = true; location.reload(); } });
+    }
+    checkAll();
+  }
+  start();
+})();

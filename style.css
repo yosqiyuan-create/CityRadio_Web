@@ -1,0 +1,59 @@
+[hidden] { display: none !important; }
+:root {
+  --bg: #120c2b; --card: #1d1440; --line: #33285e; --text: #f6f1ff; --sub: #b9aedc;
+  --accent: #ff5e87; --accent2: #ffaa5a; --ok: #6be3a2; --err: #ff8a8a;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; background: var(--bg); color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", sans-serif; }
+body { padding-bottom: env(safe-area-inset-bottom); }
+header { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between;
+  gap: 8px; padding: calc(env(safe-area-inset-top) + 10px) 14px 10px;
+  background: linear-gradient(180deg, #ff5e87 0%, #c04a9a 60%, #1d1440 100%); }
+.title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+.title img { border-radius: 10px; }
+h1 { margin: 0; font-size: 22px; }
+.byline { font-size: 12px; opacity: .9; }
+.update { flex: none; border: 0; border-radius: 999px; padding: 8px 14px; font-size: 15px; font-weight: 600;
+  background: rgba(255,255,255,.9); color: #1d1440; }
+.update:disabled { opacity: .6; }
+main { padding: 10px 12px 30px; max-width: 760px; margin: 0 auto; }
+.hint { color: var(--sub); font-size: 13px; margin: 6px 4px 10px; }
+h2 { font-size: 15px; color: var(--accent2); margin: 18px 4px 8px; }
+ul { list-style: none; margin: 0; padding: 0; background: var(--card); border-radius: 14px; overflow: hidden; }
+.row { display: flex; align-items: center; border-bottom: 1px solid var(--line); }
+.row:last-child { border-bottom: 0; }
+.row.active { background: #2b1f5c; }
+button.play { flex: 1; display: flex; align-items: center; gap: 12px; text-align: left; min-width: 0;
+  background: none; border: 0; color: inherit; padding: 12px; font: inherit; }
+.icon { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center;
+  background: #33285e; font-size: 14px; }
+.row.active .icon { background: var(--accent); }
+.text { display: flex; flex-direction: column; min-width: 0; }
+.name { font-size: 16px; }
+.sub { font-size: 12px; color: var(--sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+button.fav { flex: none; background: none; border: 0; color: var(--sub); font-size: 22px; padding: 10px 14px; }
+button.fav.on { color: #ffd34d; }
+.now { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--card);
+  border: 1px solid var(--accent); border-radius: 14px; padding: 12px; margin-bottom: 8px; }
+.nowname { font-weight: 700; }
+.nowstate { font-size: 12px; color: var(--sub); }
+.nowstate.playing { color: var(--ok); }
+#stopBtn { border: 0; border-radius: 10px; padding: 10px 14px; background: var(--accent); color: #fff; font-size: 15px; font-weight: 700; }
+.progress { font-size: 13px; color: var(--sub); margin: 6px 4px; }
+.errors { background: #3a1020; border: 1px solid var(--err); border-radius: 14px; padding: 10px 12px; margin-bottom: 10px; }
+.errors h2 { color: var(--err); margin-top: 4px; }
+.errors pre { white-space: pre-wrap; word-break: break-all; font-size: 12px; color: #ffd6d6;
+  -webkit-user-select: text; user-select: text; margin: 8px 0; padding: 8px; background: rgba(0,0,0,.25); border-radius: 8px; }
+.errbtns { display: flex; gap: 8px; }
+.errbtns button { border: 0; border-radius: 10px; padding: 10px 14px; font-size: 15px; font-weight: 700; background: var(--err); color: #2a0610; }
+.errbtns button.ghost { background: transparent; color: var(--err); border: 1px solid var(--err); }
+details { background: var(--card); border-radius: 12px; margin: 6px 0; }
+details summary { padding: 12px; font-size: 15px; cursor: pointer; }
+details ul { border-radius: 0 0 12px 12px; background: #170f35; }
+.area { display: block; margin: 0 4px 8px; color: var(--sub); font-size: 14px; }
+select, input[type=search] { font-size: 16px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--text); padding: 8px 10px; }
+input[type=search] { width: 100%; margin: 0 0 8px; }
+.note { color: var(--sub); font-size: 13px; margin: 4px; }
+footer { color: var(--sub); font-size: 11px; text-align: center; margin-top: 24px; }

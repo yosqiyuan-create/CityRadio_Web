@@ -1,0 +1,916 @@
+// シティラジオ 局データ（すべて無料・https・ブラウザで直接再生できる形式のみ）
+window.CR_CATEGORIES = [
+ {
+  "key": "citypop",
+  "title": "シティポップ",
+  "stations": [
+   {
+    "id": "boxcitypop",
+    "name": "BOX : Japan City Pop",
+    "sub": "日本のシティポップ（BOX Radio）",
+    "urls": [
+     "https://play.streamafrica.net/JapanCityPop",
+     "https://boxradio-edge-00.streamafrica.net/jpopchill",
+     "https://ss-edge.joeycast.com/citypop.mp3"
+    ],
+    "lookup": "Japan City Pop"
+   },
+   {
+    "id": "citypoppers",
+    "name": "City Poppers",
+    "sub": "シティポップ専門（zeno.fm）",
+    "urls": [
+     "https://stream.zeno.fm/ricmeoweux2uv"
+    ],
+    "lookup": "City Poppers"
+   },
+   {
+    "id": "citypopone",
+    "name": "City Pop One",
+    "sub": "シティポップ専門（citypop.one）",
+    "urls": [
+     "https://m.radio.fm:8443/citypopone",
+     "https://m.radio.fm:8443/citypopone-192"
+    ],
+    "lookup": "City Pop One"
+   }
+  ]
+ },
+ {
+  "key": "rnb80s",
+  "title": "80s R&B",
+  "stations": [
+   {
+    "id": "181-80sliternb",
+    "name": "181.FM 80's Lite RnB",
+    "sub": "80年代のR&B（アメリカ）",
+    "urls": [
+     "https://listen.181fm.com/181-80sliternb_128k.mp3"
+    ],
+    "lookup": "181.FM 80's Lite RnB"
+   },
+   {
+    "id": "80s80s-soul",
+    "name": "80s80s Funk & Soul",
+    "sub": "80年代ファンク・ソウル（ドイツ）",
+    "urls": [
+     "https://regiocast.streamabc.net/regc-80s80ssoul8277002-mp3-192-1187403"
+    ],
+    "lookup": "80s80s Funk & Soul"
+   },
+   {
+    "id": "1fm-slowjamz",
+    "name": "1.FM Slow Jamz",
+    "sub": "スロウジャム・クラシックR&B（スイス）",
+    "urls": [
+     "https://strmreg.1.fm/slowjamz_mobile_mp3"
+    ],
+    "lookup": "1.FM - Slow Jamz"
+   },
+   {
+    "id": "181-soul",
+    "name": "181.FM Soul",
+    "sub": "クラシック・ソウル（アメリカ）",
+    "urls": [
+     "https://listen.181fm.com/181-soul_128k.mp3"
+    ],
+    "lookup": "181.FM Soul"
+   }
+  ]
+ },
+ {
+  "key": "jazz",
+  "title": "ジャズ",
+  "stations": [
+   {
+    "id": "jazzsakura",
+    "name": "Jazz Sakura",
+    "sub": "asia DREAM radio（ジャズ）",
+    "urls": [
+     "https://kathy.torontocast.com:3330/stream/1/",
+     "https://kathy.torontocast.com:3330/"
+    ],
+    "lookup": "Jazz Sakura"
+   },
+   {
+    "id": "shonanbeachfm",
+    "name": "Shonan Beach FM",
+    "sub": "湘南ビーチFM 78.9（葉山）",
+    "urls": [
+     "https://shonanbeachfm.out.airtime.pro/shonanbeachfm_a",
+     "https://shonanbeachfm.out.airtime.pro:8000/shonanbeachfm_a",
+     "https://shonanbeachfm.out.airtime.pro/shonanbeachfm_c"
+    ],
+    "lookup": "Shonan Beach FM"
+   }
+  ]
+ },
+ {
+  "key": "fusion",
+  "title": "フュージョン",
+  "stations": [
+   {
+    "id": "nonstopcasiopea",
+    "name": "Nonstop Casiopea",
+    "sub": "カシオペア・フュージョン専門",
+    "urls": [
+     "https://nonstopcasiopea.radioca.st/stream",
+     "https://nonstopcasiopea.radioca.st/",
+     "https://s2.myradiostream.com/4520/"
+    ],
+    "lookup": "Nonstop Casiopea"
+   }
+  ]
+ },
+ {
+  "key": "nhk",
+  "title": "NHK",
+  "stations": []
+ },
+ {
+  "key": "community",
+  "title": "コミュニティFM",
+  "stations": [
+   {
+    "id": "ishigaki",
+    "name": "FMいしがきサンサンラジオ 76.1MHz",
+    "sub": "石垣島（ListenRadio・局の公式配信）",
+    "pref": "沖縄県",
+    "urls": [
+     "https://mtist.as.smartstream.ne.jp/30069/livestream/playlist.m3u8",
+     "https://round4x.lve.jp/live/_definst_/hiDL-lMqLU13/playlist.m3u8",
+     "https://c12280-live01.videog.jp/live/_definst_/hiDL-lMqLU13/playlist.m3u8"
+    ]
+   },
+   {
+    "id": "lr30118",
+    "name": "かしみんFM",
+    "sub": "ListenRadio",
+    "pref": "千葉県",
+    "urls": [
+     "https://mtist.as.smartstream.ne.jp/30118/livestream/playlist.m3u8"
+    ]
+   },
+   {
+    "id": "lr30119",
+    "name": "たこみんFM",
+    "sub": "ListenRadio",
+    "pref": "千葉県",
+    "urls": [
+     "https://mtist.as.smartstream.ne.jp/30119/livestream/playlist.m3u8"
+    ]
+   },
+   {
+    "id": "lr30058",
+    "name": "FM ABASHIRI",
+    "sub": "ListenRadio",
+    "pref": "北海道",
+    "urls": [
+     "https://mtist.as.smartstream.ne.jp/30058/livestream/playlist.m3u8"
+    ]
+   },
+   {
+    "id": "lr30074",
+    "name": "FMりべーる",
+    "sub": "ListenRadio",
+    "pref": "北海道",
+    "urls": [
+     "https://mtist.as.smartstream.ne.jp/30074/livestream/playlist.m3u8"
+    ]
+   },
+   {
+    "id": "lr30045",
+    "name": "FMねむろ",
+    "sub": "ListenRadio",
+    "pref": "北海道",
+    "urls": [
+     "https://mtist.as.smartstream.ne.jp/30045/livestream/playlist.m3u8"
+    ]
+   },
+   {
+    "id": "lr30029",
+    "name": "FMくしろ",
+    "sub": "ListenRadio",
+    "pref": "北海道",
+    "urls": [
+     "https://mtist.as.smartstream.ne.jp/30029/livestream/playlist.m3u8"
+    ]
+   },
+   {
+    "id": "lr30004",
+    "name": "FMはまなす",
+    "sub": "ListenRadio",
+    "pref": "北海道",
+    "urls": [
+     "https://mtist.as.smartstream.ne.jp/30004/livestream/playlist.m3u8"
+    ]
+   },
+   {
+    "id": "lr30016",
+    "name": "FM JAGA",
+    "sub": "ListenRadio",
+    "pref": "北海道",
+    "urls": [
+     "https://mtist.as.smartstream.ne.jp/30016/livestream/playlist.m3u8"
+    ]
+   },
+   {
+    "id": "lr30038",
+    "name": "FM WING",
+    "sub": "ListenRadio",
+    "pref": "北海道",
+    "urls": [
+     "https://mtist.as.smartstream.ne.jp/30038/livestream/playlist.m3u8"
+    ]
+   },
+   {
+    "id": "lr30032",
+    "name": "さっぽろ村ラジオ",
+    "sub": "ListenRadio",
+    "pref": "北海道",
+    "urls": [
+     "https://mtist.as.smartstream.ne.jp/30032/livestream/playlist.m3u8"
+    ]
+   },
+   {
+    "id": "lr30044",
+    "name": "RADIOワンダーストレージ FMドラマシティ",
+    "sub": "ListenRadio",
+    "pref": "北海道",
+    "urls": [
+     "https://mtist.as.smartstream.ne.jp/30044/livestream/playlist.m3u8"
+    ]
+   },
+   {
+    "id": "lr30005",
+    "name": "三角山放送局（札幌市西区）",
+    "sub": "ListenRadio",
+    "pref": "北海道",
+    "urls": [
+     "https://mtist.as.smartstream.ne.jp/30005/livestream/playlist.m3u8"
+    ]
+   },
+   {
+    "id": "lr30034",
+    "name": "ラジオカロスサッポロ",
+    "sub": "ListenRadio",
+    "pref": "北海道",
+    "urls": [
+     "https://mtist.as.smartstream.ne.jp/30034/livestream/playlist.m3u8"
+    ]
+   },
+   {
+    "id": "lr30090",
+    "name": "FMアップル",
+    "sub": "ListenRadio",
+    "pref": "北海道",
+    "urls": [
+     "https://mtist.as.smartstream.ne.jp/30090/livestream/playlist.m3u8"
+    ]
+   },
+   {
+    "id": "lr30025",
+    "name": "FMおたる",
+    "sub": "ListenRadio",
+    "pref": "北海道",
+    "urls": [
+     "https://mtist.as.smartstream.ne.jp/30025/livestream/playlist.m3u8"
+    ]
+   },
+   {
+    "id": "lr30015",
+    "name": "FMメイプル",
+    "sub": "ListenRadio",
+    "pref": "北海道",
+    "urls": [
+     "https://mtist.as.smartstream.ne.jp/30015/livestream/playlist.m3u8"
+    ]
+   },
+   {
+    "id": "lr30087",
+    "name": "wi-radio",
+    "sub": "ListenRadio",
+    "pref": "北海道",
+    "urls": [
+     "https://mtist.as.smartstream.ne.jp/30087/livestream/playlist.m3u8"
+    ]
+   },
+   {
+    "id": "lr30079",
+    "name": "BeFM",
+    "sub": "ListenRadio",
+    "pref": "青森県",
+    "urls": [
+     "https://mtist.as.smartstream.ne.jp/30079/livestream/playlist.m3u8"
+    ]
+   },
+   {
+    "id": "lr30050",
+    "name": "カシオペアFM",
+    "sub": "ListenRadio",
+    "pref": "岩手県",
+    "urls": [
+     "https://mtist.as.smartstream.ne.jp/30050/livestream/playlist.m3u8"
+    ]
+   },
+   {
+    "id": "lr30017",
+    "name": "ラヂオもりおか",
+    "sub": "ListenRadio",
+    "pref": "岩手県",
+    "urls": [
+     "https://mtist.as.smartstream.ne.jp/30017/livestream/playlist.m3u8"
+    ]
+   },
+   {
+    "id": "lr30097",
+    "name": "みやこハーバーラジオ",
+    "sub": "ListenRadio",
+    "pref": "岩手県",
+    "urls": [
+     "https://mtist.as.smartstream.ne.jp/30097/livestream/playlist.m3u8"
+    ]
+   },
+   {
+    "id": "lr30094",
+    "name": "ラヂオ気仙沼",
+    "sub": "ListenRadio",
+    "pref": "宮城県",
+    "urls": [
+     "https://mtist.as.smartstream.ne.jp/30094/livestream/playlist.m3u8"
+    ]
+   },
+   {
+    "id": "lr30037",
+    "name": "ラジオ石巻",
+    "sub": "ListenRadio",
+    "pref": "宮城県",
+    "urls": [
+     "https://mtist.as.smartstream.ne.jp/30037/livestream/playlist.m3u8"
+    ]
+   },
+   {
+    "id": "lr30056",
+    "name": "BAY WAVE",
+    "sub": "ListenRadio",
+    "pref": "宮城県",
+    "urls": [
+     "https://mtist.as.smartstream.ne.jp/30056/livestream/playlist.m3u8"
+    ]
+   },
+   {
+    "id": "lr30007",
+    "name": "RADIO3",
+    "sub": "ListenRadio",
+    "pref": "宮城県",
+    "urls": [
+     "https://mtist.as.smartstream.ne.jp/30007/livestream/playlist.m3u8"
+    ]
+   },
+   {
+    "id": "lr30018",
+    "name": "fmいずみ",
+    "sub": "ListenRadio",
+    "pref": "宮城県",
+    "urls": [
+     "https://mtist.as.smartstream.ne.jp/30018/livestream/playlist.m3u8"
+    ]
+   },
+   {
+    "id": "lr30092",
+    "name": "なとらじ801",
+    "sub": "ListenRadio",
+    "pref": "宮城県",
+    "urls": [
+     "https://mtist.as.smartstream.ne.jp/30092/livestream/playlist.m3u8"
+    ]
+   },
+   {
+    "id": "lr30089",
+    "name": "鹿角きりたんぽFM",
+    "sub": "ListenRadio",
+    "pref": "秋田県",
+    "urls": [
+     "https://mtist.as.smartstream.ne.jp/30089/livestream/playlist.m3u8"
+    ]
+   },
+   {
+    "id": "lr30014",
+    "name": "エフエム椿台",
+    "sub": "ListenRadio",
+    "pref": "秋田県",
+    "urls": [
+     "https://mtist.as.smartstream.ne.jp/30014/livestream/playlist.m3u8"
+    ]
+   },
+   {
+    "id": "lr30076",
+    "name": "横手かまくらエフエム",
+    "sub": "ListenRadio",
+    "pref": "秋田県",
+    "urls": [
+     "https://mtist.as.smartstream.ne.jp/30076/livestream/playlist.m3u8"
+    ]
+   },
+   {
+    "id": "lr30030",
+    "name": "FMゆーとぴあ",
+    "sub": "ListenRadio",
+    "pref": "秋田県",
+    "urls": [
+     "https://mtist.as.smartstream.ne.jp/30030/livestream/playlist.m3u8"
+    ]
+   },
+   {
+    "id": "lr30019",
+    "name": "FM Mot.com",
+    "sub": "ListenRadio",
+    "pref": "福島県",
+    "urls": [
+     "https://mtist.as.smartstream.ne.jp/30019/livestream/playlist.m3u8"
+    ]
+   },
+   {
+    "id": "lr30020",
+    "name": "KOCOラジ",
+    "sub": "ListenRadio",
+    "pref": "福島県",
+    "urls": [
+     "https://mtist.as.smartstream.ne.jp/30020/livestream/playlist.m3u8"
+    ]
+   },
+   {
+    "id": "lr30009",
+    "name": "FMいわき",
+    "sub": "ListenRadio",
+    "pref": "福島県",
+    "urls": [
+     "https://mtist.as.smartstream.ne.jp/30009/livestream/playlist.m3u8"
+    ]
+   },
+   {
+    "id": "lr30023",
+    "name": "FMひたち",
+    "sub": "ListenRadio",
+    "pref": "茨城県",
+    "urls": [
+     "https://mtist.as.smartstream.ne.jp/30023/livestream/playlist.m3u8"
+    ]
+   },
+   {
+    "id": "lr30075",
+    "name": "たかはぎFM",
+    "sub": "ListenRadio",
+    "pref": "茨城県",
+    "urls": [
+     "https://mtist.as.smartstream.ne.jp/30075/livestream/playlist.m3u8"
+    ]
+   },
+   {
+    "id": "lr30022",
+    "name": "FMぱるるん",
+    "sub": "ListenRadio",
+    "pref": "茨城県",
+    "urls": [
+     "https://mtist.as.smartstream.ne.jp/30022/livestream/playlist.m3u8"
+    ]
+   },
+   {
+    "id": "lr30021",
+    "name": "FMうしくうれしく放送",
+    "sub": "ListenRadio",
+    "pref": "茨城県",
+    "urls": [
+     "https://mtist.as.smartstream.ne.jp/30021/livestream/playlist.m3u8"
+    ]
+   },
+   {
+    "id": "lr30043",
+    "name": "まえばしラジオ",
+    "sub": "ListenRadio",
+    "pref": "群馬県",
+    "urls": [
+     "https://mtist.as.smartstream.ne.jp/30043/livestream/playlist.m3u8"
+    ]
+   },
+   {
+    "id": "lr30047",
+    "name": "FMふっかちゃん",
+    "sub": "ListenRadio",
+    "pref": "埼玉県",
+    "urls": [
+     "https://mtist.as.smartstream.ne.jp/30047/livestream/playlist.m3u8"
+    ]
+   },
+   {
+    "id": "lr30048",
+    "name": "FMわたらせ",
+    "sub": "ListenRadio",
+    "pref": "埼玉県",
+    "urls": [
+     "https://mtist.as.smartstream.ne.jp/30048/livestream/playlist.m3u8"
+    ]
+   },
+   {
+    "id": "lr30002",
+    "name": "フラワーラジオ",
+    "sub": "ListenRadio",
+    "pref": "埼玉県",
+    "urls": [
+     "https://mtist.as.smartstream.ne.jp/30002/livestream/playlist.m3u8"
+    ]
+   },
+   {
+    "id": "lr30096",
+    "name": " ハローハッピー・こしがやエフエム",
+    "sub": "ListenRadio",
+    "pref": "埼玉県",
+    "urls": [
+     "https://mtist.as.smartstream.ne.jp/30096/livestream/playlist.m3u8"
+    ]
+   },
+   {
+    "id": "lr30008",
+    "name": "REDS WAVE",
+    "sub": "ListenRadio",
+    "pref": "埼玉県",
+    "urls": [
+     "https://mtist.as.smartstream.ne.jp/30008/livestream/playlist.m3u8"
+    ]
+   },
+   {
+    "id": "lr30035",
+    "name": "FM Kawaguchi",
+    "sub": "ListenRadio",
+    "pref": "埼玉県",
+    "urls": [
+     "https://mtist.as.smartstream.ne.jp/30035/livestream/playlist.m3u8"
+    ]
+   },
+   {
+    "id": "lr30026",
+    "name": "775ライブリーFM",
+    "sub": "ListenRadio",
+    "pref": "埼玉県",
+    "urls": [
+     "https://mtist.as.smartstream.ne.jp/30026/livestream/playlist.m3u8"
+    ]
+   },
+   {
+    "id": "lr30036",
+    "name": "レインボータウンFM",
+    "sub": "ListenRadio",
+    "pref": "東京都",
+    "urls": [
+     "https://mtist.as.smartstream.ne.jp/30036/livestream/playlist.m3u8"
+    ]
+   },
+   {
+    "id": "lr30027",
+    "name": "エフエム世田谷",
+    "sub": "ListenRadio",
+    "pref": "東京都",
+    "urls": [
+     "https://mtist.as.smartstream.ne.jp/30027/livestream/playlist.m3u8"
+    ]
+   },
+   {
+    "id": "lr30039",
+    "name": "調布FM",
+    "sub": "ListenRadio",
+    "pref": "東京都",
+    "urls": [
+     "https://mtist.as.smartstream.ne.jp/30039/livestream/playlist.m3u8"
+    ]
+   },
+   {
+    "id": "lr30033",
+    "name": "FMたちかわ",
+    "sub": "ListenRadio",
+    "pref": "東京都",
+    "urls": [
+     "https://mtist.as.smartstream.ne.jp/30033/livestream/playlist.m3u8"
+    ]
+   },
+   {
+    "id": "lr30081",
+    "name": "Tokyo Star Radio(八王子FM)",
+    "sub": "ListenRadio",
+    "pref": "東京都",
+    "urls": [
+     "https://mtist.as.smartstream.ne.jp/30081/livestream/playlist.m3u8"
+    ]
+   },
+   {
+    "id": "lr30046",
+    "name": "かわさきＦＭ",
+    "sub": "ListenRadio",
+    "pref": "神奈川県",
+    "urls": [
+     "https://mtist.as.smartstream.ne.jp/30046/livestream/playlist.m3u8"
+    ]
+   },
+   {
+    "id": "lr30057",
+    "name": "ＦＭカオン",
+    "sub": "ListenRadio",
+    "pref": "神奈川県",
+    "urls": [
+     "https://mtist.as.smartstream.ne.jp/30057/livestream/playlist.m3u8"
+    ]
+   },
+   {
+    "id": "lr30001",
+    "name": "FM N1",
+    "sub": "ListenRadio",
+    "pref": "石川県",
+    "urls": [
+     "https://mtist.as.smartstream.ne.jp/30001/livestream/playlist.m3u8"
+    ]
+   },
+   {
+    "id": "lr30006",
+    "name": "ラジオ・ミュー",
+    "sub": "ListenRadio",
+    "pref": "富山県",
+    "urls": [
+     "https://mtist.as.smartstream.ne.jp/30006/livestream/playlist.m3u8"
+    ]
+   },
+   {
+    "id": "lr30012",
+    "name": "敦賀FM",
+    "sub": "ListenRadio",
+    "pref": "福井県",
+    "urls": [
+     "https://mtist.as.smartstream.ne.jp/30012/livestream/playlist.m3u8"
+    ]
+   },
+   {
+    "id": "lr30040",
+    "name": "エフエムEGAO",
+    "sub": "ListenRadio",
+    "pref": "愛知県",
+    "urls": [
+     "https://mtist.as.smartstream.ne.jp/30040/livestream/playlist.m3u8"
+    ]
+   },
+   {
+    "id": "lr30061",
+    "name": "ラジオスイート",
+    "sub": "ListenRadio",
+    "pref": "滋賀県",
+    "urls": [
+     "https://mtist.as.smartstream.ne.jp/30061/livestream/playlist.m3u8"
+    ]
+   },
+   {
+    "id": "lr30067",
+    "name": "エフエム花",
+    "sub": "ListenRadio",
+    "pref": "滋賀県",
+    "urls": [
+     "https://mtist.as.smartstream.ne.jp/30067/livestream/playlist.m3u8"
+    ]
+   },
+   {
+    "id": "lr30071",
+    "name": "FM87.0 RADIO MIX KYOTO",
+    "sub": "ListenRadio",
+    "pref": "京都府",
+    "urls": [
+     "https://mtist.as.smartstream.ne.jp/30071/livestream/playlist.m3u8"
+    ]
+   },
+   {
+    "id": "lr30082",
+    "name": "京都三条ラジオカフェ",
+    "sub": "ListenRadio",
+    "pref": "京都府",
+    "urls": [
+     "https://mtist.as.smartstream.ne.jp/30082/livestream/playlist.m3u8"
+    ]
+   },
+   {
+    "id": "lr30063",
+    "name": "FMおとくに",
+    "sub": "ListenRadio",
+    "pref": "京都府",
+    "urls": [
+     "https://mtist.as.smartstream.ne.jp/30063/livestream/playlist.m3u8"
+    ]
+   },
+   {
+    "id": "lr30073",
+    "name": "FMたんご",
+    "sub": "ListenRadio",
+    "pref": "京都府",
+    "urls": [
+     "https://mtist.as.smartstream.ne.jp/30073/livestream/playlist.m3u8"
+    ]
+   },
+   {
+    "id": "lr30078",
+    "name": "BAN-BANラジオ",
+    "sub": "ListenRadio",
+    "pref": "兵庫県",
+    "urls": [
+     "https://mtist.as.smartstream.ne.jp/30078/livestream/playlist.m3u8"
+    ]
+   },
+   {
+    "id": "lr30013",
+    "name": "FM ジャングル",
+    "sub": "ListenRadio",
+    "pref": "兵庫県",
+    "urls": [
+     "https://mtist.as.smartstream.ne.jp/30013/livestream/playlist.m3u8"
+    ]
+   },
+   {
+    "id": "lr30053",
+    "name": "DARAZ　FM",
+    "sub": "ListenRadio",
+    "pref": "鳥取県",
+    "urls": [
+     "https://mtist.as.smartstream.ne.jp/30053/livestream/playlist.m3u8"
+    ]
+   },
+   {
+    "id": "lr30010",
+    "name": "FMびざん",
+    "sub": "ListenRadio",
+    "pref": "徳島県",
+    "urls": [
+     "https://mtist.as.smartstream.ne.jp/30010/livestream/playlist.m3u8"
+    ]
+   },
+   {
+    "id": "lr30024",
+    "name": "FM815（高松）",
+    "sub": "ListenRadio",
+    "pref": "香川県",
+    "urls": [
+     "https://mtist.as.smartstream.ne.jp/30024/livestream/playlist.m3u8"
+    ]
+   },
+   {
+    "id": "lr30052",
+    "name": "AIR STATION HIBIKI",
+    "sub": "ListenRadio",
+    "pref": "福岡県",
+    "urls": [
+     "https://mtist.as.smartstream.ne.jp/30052/livestream/playlist.m3u8"
+    ]
+   },
+   {
+    "id": "lr30085",
+    "name": "チョクラジ",
+    "sub": "ListenRadio",
+    "pref": "福岡県",
+    "urls": [
+     "https://mtist.as.smartstream.ne.jp/30085/livestream/playlist.m3u8"
+    ]
+   },
+   {
+    "id": "lr30088",
+    "name": "FMのべおか",
+    "sub": "ListenRadio",
+    "pref": "宮崎県",
+    "urls": [
+     "https://mtist.as.smartstream.ne.jp/30088/livestream/playlist.m3u8"
+    ]
+   },
+   {
+    "id": "lr30072",
+    "name": "エフエムたつごう",
+    "sub": "ListenRadio",
+    "pref": "鹿児島県",
+    "urls": [
+     "https://mtist.as.smartstream.ne.jp/30072/livestream/playlist.m3u8"
+    ]
+   },
+   {
+    "id": "lr30054",
+    "name": "あまみエフエム",
+    "sub": "ListenRadio",
+    "pref": "鹿児島県",
+    "urls": [
+     "https://mtist.as.smartstream.ne.jp/30054/livestream/playlist.m3u8"
+    ]
+   },
+   {
+    "id": "lr30095",
+    "name": "FMやんばる",
+    "sub": "ListenRadio",
+    "pref": "沖縄県",
+    "urls": [
+     "https://mtist.as.smartstream.ne.jp/30095/livestream/playlist.m3u8"
+    ]
+   },
+   {
+    "id": "lr30066",
+    "name": "オキラジ",
+    "sub": "ListenRadio",
+    "pref": "沖縄県",
+    "urls": [
+     "https://mtist.as.smartstream.ne.jp/30066/livestream/playlist.m3u8"
+    ]
+   },
+   {
+    "id": "lr30093",
+    "name": "FMぎのわん",
+    "sub": "ListenRadio",
+    "pref": "沖縄県",
+    "urls": [
+     "https://mtist.as.smartstream.ne.jp/30093/livestream/playlist.m3u8"
+    ]
+   },
+   {
+    "id": "lr30098",
+    "name": "ぎのわんシティFM",
+    "sub": "ListenRadio",
+    "pref": "沖縄県",
+    "urls": [
+     "https://mtist.as.smartstream.ne.jp/30098/livestream/playlist.m3u8"
+    ]
+   },
+   {
+    "id": "lr30068",
+    "name": "fm那覇",
+    "sub": "ListenRadio",
+    "pref": "沖縄県",
+    "urls": [
+     "https://mtist.as.smartstream.ne.jp/30068/livestream/playlist.m3u8"
+    ]
+   },
+   {
+    "id": "lr30083",
+    "name": "FMとよみ",
+    "sub": "ListenRadio",
+    "pref": "沖縄県",
+    "urls": [
+     "https://mtist.as.smartstream.ne.jp/30083/livestream/playlist.m3u8"
+    ]
+   }
+  ]
+ }
+];
+window.CR_NHK_AREAS = [
+ {
+  "key": "sapporo",
+  "title": "札幌",
+  "r1": "https://radio-stream.nhk.jp/hls/live/2023545/nhkradiruikr1/master.m3u8",
+  "r2": "https://radio-stream.nhk.jp/hls/live/2023501/nhkradiruakr2/master.m3u8",
+  "fm": "https://radio-stream.nhk.jp/hls/live/2023546/nhkradiruikfm/master.m3u8"
+ },
+ {
+  "key": "sendai",
+  "title": "仙台",
+  "r1": "https://radio-stream.nhk.jp/hls/live/2023543/nhkradiruhkr1/master.m3u8",
+  "r2": "https://radio-stream.nhk.jp/hls/live/2023501/nhkradiruakr2/master.m3u8",
+  "fm": "https://radio-stream.nhk.jp/hls/live/2023544/nhkradiruhkfm/master.m3u8"
+ },
+ {
+  "key": "tokyo",
+  "title": "東京",
+  "r1": "https://radio-stream.nhk.jp/hls/live/2023229/nhkradiruakr1/master.m3u8",
+  "r2": "https://radio-stream.nhk.jp/hls/live/2023501/nhkradiruakr2/master.m3u8",
+  "fm": "https://radio-stream.nhk.jp/hls/live/2023507/nhkradiruakfm/master.m3u8"
+ },
+ {
+  "key": "nagoya",
+  "title": "名古屋",
+  "r1": "https://radio-stream.nhk.jp/hls/live/2023510/nhkradiruckr1/master.m3u8",
+  "r2": "https://radio-stream.nhk.jp/hls/live/2023501/nhkradiruakr2/master.m3u8",
+  "fm": "https://radio-stream.nhk.jp/hls/live/2023511/nhkradiruckfm/master.m3u8"
+ },
+ {
+  "key": "osaka",
+  "title": "大阪",
+  "r1": "https://radio-stream.nhk.jp/hls/live/2023508/nhkradirubkr1/master.m3u8",
+  "r2": "https://radio-stream.nhk.jp/hls/live/2023501/nhkradiruakr2/master.m3u8",
+  "fm": "https://radio-stream.nhk.jp/hls/live/2023509/nhkradirubkfm/master.m3u8"
+ },
+ {
+  "key": "hiroshima",
+  "title": "広島",
+  "r1": "https://radio-stream.nhk.jp/hls/live/2023512/nhkradirufkr1/master.m3u8",
+  "r2": "https://radio-stream.nhk.jp/hls/live/2023501/nhkradiruakr2/master.m3u8",
+  "fm": "https://radio-stream.nhk.jp/hls/live/2023513/nhkradirufkfm/master.m3u8"
+ },
+ {
+  "key": "matsuyama",
+  "title": "松山",
+  "r1": "https://radio-stream.nhk.jp/hls/live/2023547/nhkradiruzkr1/master.m3u8",
+  "r2": "https://radio-stream.nhk.jp/hls/live/2023501/nhkradiruakr2/master.m3u8",
+  "fm": "https://radio-stream.nhk.jp/hls/live/2023548/nhkradiruzkfm/master.m3u8"
+ },
+ {
+  "key": "fukuoka",
+  "title": "福岡",
+  "r1": "https://radio-stream.nhk.jp/hls/live/2023541/nhkradirulkr1/master.m3u8",
+  "r2": "https://radio-stream.nhk.jp/hls/live/2023501/nhkradiruakr2/master.m3u8",
+  "fm": "https://radio-stream.nhk.jp/hls/live/2023542/nhkradirulkfm/master.m3u8"
+ }
+];
