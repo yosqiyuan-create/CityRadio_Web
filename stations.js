@@ -179,22 +179,11 @@ window.CR_CATEGORIES = [
   "title": "R&B（メロー）",
   "stations": [
    {
-    "id": "ex-sade",
+    "id": "rb-exact-sade",
     "name": "Exclusively Sade",
-    "sub": "シャーデー専門（Exclusive Radio）",
-    "urls": [
-     "https://streaming.exclusive.radio/er/sade/icecast.audio"
-    ],
-    "lookup": "Exclusively Sade"
-   },
-   {
-    "id": "ex-smoothsoul",
-    "name": "Exclusively Quiet Storm",
-    "sub": "シャーデーなどゆったりしたソウル（Exclusive Radio）",
-    "urls": [
-     "https://streaming.exclusive.radio/er/quietstorm/icecast.audio",
-     "https://streaming.exclusive.radio/er/smoothsoul/icecast.audio"
-    ]
+    "sub": "シャーデー専門（Radio Browserで名前が完全一致する局）",
+    "urls": [],
+    "rbExact": "Exclusively Sade"
    },
    {
     "id": "1fm-slowjamz",
@@ -275,87 +264,80 @@ window.CR_CATEGORIES = [
      "https://stream.laut.fm/soulradioclassics"
     ]
    }
-  ],
-  "rbNames": [
-   {
-    "q": "sade",
-    "match": "\\bsade\\b",
-    "exclude": "sa[uú]de",
-    "label": "シャーデー"
-   }
   ]
  },
  {
   "key": "michaeljackson",
   "title": "マイケル・ジャクソン",
+  "stations": [
+   {
+    "id": "rb-exact-mj",
+    "name": "Exclusively Michael Jackson",
+    "sub": "マイケル・ジャクソン専門（Radio Browserで名前が完全一致する局）",
+    "urls": [],
+    "rbExact": "Exclusively Michael Jackson"
+   }
+  ]
+ },
+ {
+  "key": "prince",
+  "title": "プリンス",
   "rbNames": [
    {
-    "q": "michael jackson",
-    "match": "michael ?jackson|\\bMJ\\b"
+    "q": "prince",
+    "match": "\\bprince\\b",
+    "exclude": "princes|princip|buster|bishop|edward|george|albert|rupert|princeton|nora|psr|hospital|of persia|ville",
+    "label": "プリンス"
    }
   ],
   "stations": [
    {
-    "id": "ex-mj",
-    "name": "Exclusively Michael Jackson",
-    "sub": "マイケル・ジャクソン専門（Exclusive Radio）",
+    "id": "ex-princehits",
+    "name": "Exclusively Prince Hits",
+    "sub": "プリンス専門（Exclusive Radio）",
     "urls": [
-     "https://streaming.exclusive.radio/er/michaeljackson/icecast.audio"
+     "https://nl4.mystreaming.net/er/princehits/icecast.audio",
+     "https://streaming.exclusive.radio/er/princehits/icecast.audio"
     ],
-    "lookup": "Exclusively Michael Jackson"
+    "lookup": "Exclusively Prince Hits"
    },
    {
-    "id": "105-mj",
-    "name": "Radio 105 Music Star Michael Jackson",
-    "sub": "マイケル・ジャクソン専門（イタリア）",
+    "id": "ex-prince",
+    "name": "Exclusively Prince",
+    "sub": "プリンス専門（Exclusive Radio）",
     "urls": [
-     "https://icy.unitedradio.it/um2908.mp3"
+     "https://streaming.exclusive.radio/er/prince/icecast.audio",
+     "https://nl4.mystreaming.net/er/prince/icecast.audio"
     ],
-    "lookup": "Michael Jackson music star"
+    "lookup": "Exclusively Prince"
    },
    {
-    "id": "mj-unbreakable",
-    "name": "Michael Jackson - Radio Unbreakable",
-    "sub": "マイケル・ジャクソン専門",
+    "id": "laut-prince",
+    "name": "Prince Radio",
+    "sub": "プリンス専門（laut.fm）",
     "urls": [
-     "https://streaming.shoutcast.com/MichaelJackson-RadioUnbreakable-Umjp"
-    ],
-    "lookup": "Radio Unbreakable"
-   },
-   {
-    "id": "mj-radiofm",
-    "name": "Michael Jackson Radio FM",
-    "sub": "マイケル・ジャクソン専門",
-    "urls": [
-     "https://stream.rcast.net/206554"
-    ],
-    "lookup": "Michael Jackson Radio FM"
-   },
-   {
-    "id": "80s80s-mj",
-    "name": "80s80s Michael Jackson",
-    "sub": "マイケル・ジャクソン専門（ドイツ）",
-    "urls": [
-     "https://streams.80s80s.de/mj/mp3-192/",
-     "https://streams.80s80s.de/mj/mp3-128/"
-    ],
-    "lookup": "80s80s Michael Jackson"
-   },
-   {
-    "id": "webradio-mj",
-    "name": "Web Rádio Michael Jackson",
-    "sub": "マイケル・ジャクソン専門（ブラジル）",
-    "urls": [
-     "https://hts02.kshost.com.br:8062/live"
+     "https://stream.laut.fm/prince",
+     "https://prince.stream.laut.fm/prince"
     ]
    },
    {
-    "id": "radio-mjci",
-    "name": "Radio MJ - Webradio MJCI",
-    "sub": "マイケル・ジャクソン専門（フランス）",
+    "id": "prince-streamradio",
+    "name": "Prince Radio（フランス）",
+    "sub": "プリンス専門",
     "urls": [
-     "https://ecmanager2.pro-fhi.net:1625/stream"
-    ]
+     "https://manager7.streamradio.fr:2205/stream"
+    ],
+    "lookup": "Prince Radio"
+   },
+   {
+    "id": "80s80s-prince",
+    "name": "80s80s Prince",
+    "sub": "プリンス専門（ドイツ）",
+    "urls": [
+     "https://streams.80s80s.de/prince/mp3-192/",
+     "https://streams.80s80s.de/100/mp3-192/"
+    ],
+    "lookup": "80s80s Prince"
    }
   ]
  },

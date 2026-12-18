@@ -2,7 +2,7 @@
 (() => {
   'use strict';
 
-  const VERSION = 'v1.0.3';
+  const VERSION = 'v1.0.5';
   const APP_TITLE = 'シティラジオ by Urushihara';
   const START_TIMEOUT_MS = 15000;   // これ以内に音が出なければ次の配信先へ
   const STALL_LIMIT_MS = 25000;     // 再生中にこれ以上止まったら再接続
@@ -236,7 +236,7 @@
     checks[station.id] = { ok: false, reason: failures.join('\n'), at: Date.now() };
     save(LS.checks, checks);
     setState('idle');
-    report(`「${station.name}」を再生できませんでした`,
+    report(`「${station.name}」を再生できませんでした${station.rbExact ? '（別の局には変えていません）' : ''}`,
       `試した配信先と理由（全${failures.length}件）:\n` + failures.map((f, i) => `${i + 1}. ${f}`).join('\n'));
   }
 
@@ -372,6 +372,7 @@
   }
 
   async function checkStation(s) {
+    if (s.rbExact && !s.urls.length) return { ok: false, reason: s.exactError || 'Radio Browser で配信先が見つかっていません', at: Date.now() };
     const reasons = [];
     for (const u of s.urls) {
       const r = await probe(u);
@@ -625,6 +626,53 @@
     }
   }
 
+  // ---------- 名前が完全一致する局を Radio Browser から取る（似た別の局には変えない） ----------
+  const RB_HOSTS = ['https://de1.api.radio-browser.info', 'https://de2.api.radio-browser.info', 'https://fi1.api.radio-browser.info', 'https://all.api.radio-browser.info'];
+  async function resolveExact() {
+    const targets = categories.flatMap(c => c.stations).filter(s => s.rbExact);
+    await Promise.all(targets.map(async s => {
+      const tried = [];
+      let list = null;
+      for (const h of RB_HOSTS) {
+        const url = `${h}/json/stations/search?name=${encodeURIComponent(s.rbExact)}&nameExact=true&limit=50`;
+        try {
+          const r = await fetchWithTimeout(url, {}, 9000);
+          if (!r.ok) throw new Error(`HTTP ${r.status} ${r.statusText}`);
+          list = await r.json();
+          tried.push(`${url}\n   → 成功（${list.length}件）`);
+          break;
+        } catch (e) {
+          tried.push(`${url}\n   → ${e.name === 'AbortError' ? '9秒以内に応答がありませんでした' : describe(e).replace(/\n/g, ' ')}`);
+        }
+      }
+      if (!list) {
+        s.urls = [];
+        s.exactError = `Radio Browser に接続できず、「${s.rbExact}」を探せませんでした。\n` + tried.join('\n');
+        report(`「${s.rbExact}」を読み込めませんでした（別の局には変えていません）`, s.exactError);
+        return;
+      }
+      const exact = list.filter(it => String(it.name || '').trim() === s.rbExact);
+      const https = [], http = [];
+      for (const it of exact) {
+        for (const k of ['url_resolved', 'url']) {
+          const u = String(it[k] || '').trim();
+          if (!u) continue;
+          if (u.startsWith('https://')) { if (!https.includes(u)) https.push(u); }
+          else if (!http.includes(u)) http.push(u);
+        }
+      }
+      s.urls = https;
+      s.rbFound = exact.map(it => `${it.name}（${it.stationuuid}） 配信: ${it.url_resolved || it.url}${it.lastcheckok === 0 ? ' ※Radio Browserの最終確認では不通' : ''}`);
+      if (!exact.length) {
+        s.exactError = `Radio Browser に名前が完全一致する局「${s.rbExact}」がありませんでした。\n検索結果: ${list.length ? list.map(it => it.name).join(' / ') : '0件'}\n` + tried.join('\n');
+        report(`「${s.rbExact}」が見つかりませんでした（別の局には変えていません）`, s.exactError);
+      } else if (!https.length) {
+        s.exactError = `Radio Browser に「${s.rbExact}」はありましたが、httpsの配信がありません。httpの配信はiPhoneのWeb版では鳴らせないため使いません。\n見つかった配信:\n` + http.map(u => '・' + u).join('\n');
+        report(`「${s.rbExact}」は https の配信がないため入れていません（別の局には変えていません）`, s.exactError);
+      }
+    }));
+  }
+
   // ---------- 起動 ----------
   function start() {
     $('#version').textContent = VERSION;
@@ -638,7 +686,10 @@
       let reloaded = false;
       navigator.serviceWorker.addEventListener('controllerchange', () => { if (!reloaded && document.visibilityState === 'visible' && !current) { reloaded = true; location.reload(); } });
     }
-    loadDynamic().catch(e => report('局一覧の追加読み込みでエラー', describe(e))).finally(() => { renderLists(); checkAll(); });
+    Promise.all([
+      loadDynamic().catch(e => report('局一覧の追加読み込みでエラー', describe(e))),
+      resolveExact().catch(e => report('名前が完全一致する局の読み込みでエラー', describe(e))),
+    ]).finally(() => { renderLists(); checkAll(); });
   }
   start();
 })();

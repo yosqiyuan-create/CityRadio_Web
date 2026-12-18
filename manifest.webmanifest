@@ -1,7 +1,7 @@
 {
   "name": "シティラジオ by Urushihara",
   "short_name": "シティラジオ",
-  "description": "無料で流れているシティポップ・80sロック・R&B・マイケル・ジャクソン・ジャズ・フュージョン・レゲエ・NHK・コミュニティFMを聞けるWebアプリ",
+  "description": "無料で流れているシティポップ・80sロック・R&B・マイケル・ジャクソン・プリンス・ジャズ・フュージョン・レゲエ・NHK・コミュニティFMを聞けるWebアプリ",
   "lang": "ja",
   "start_url": "./",
   "scope": "./",
@@ -9,7 +9,7 @@
   "orientation": "portrait",
   "background_color": "#120c2b",
   "theme_color": "#1d1440",
-  "version": "1.0.3",
+  "version": "1.0.5",
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
