@@ -179,13 +179,12 @@ window.CR_CATEGORIES = [
   "title": "R&B（メロー）",
   "stations": [
    {
-    "id": "rb-exact-sade",
+    "id": "ex-sade",
     "name": "Exclusively Sade",
     "sub": "Exclusive Radio（公式の直接配信）",
     "exact": true,
     "urls": [
-     "https://streaming.exclusive.radio/er/sade/icecast.audio",
-     "https://streaming.exclusive.radio/er-app/sade/icecast.audio"
+     "https://streaming.exclusive.radio/er/sade/icecast.audio"
     ]
    },
    {
@@ -274,13 +273,12 @@ window.CR_CATEGORIES = [
   "title": "マイケル・ジャクソン",
   "stations": [
    {
-    "id": "rb-exact-mj",
+    "id": "ex-michaeljackson",
     "name": "Exclusively Michael Jackson",
     "sub": "Exclusive Radio（公式の直接配信）",
     "exact": true,
     "urls": [
-     "https://streaming.exclusive.radio/er/michaeljackson/icecast.audio",
-     "https://streaming.exclusive.radio/er-app/michaeljackson/icecast.audio"
+     "https://streaming.exclusive.radio/er/michaeljackson/icecast.audio"
     ]
    }
   ]
@@ -290,13 +288,12 @@ window.CR_CATEGORIES = [
   "title": "プリンス",
   "stations": [
    {
-    "id": "rb-exact-princehits",
-    "name": "Exclusively Prince Hits",
+    "id": "ex-prince",
+    "name": "Exclusively Prince",
     "sub": "Exclusive Radio（公式の直接配信）",
     "exact": true,
     "urls": [
-     "https://streaming.exclusive.radio/er/princehits/icecast.audio",
-     "https://streaming.exclusive.radio/er-app/princehits/icecast.audio"
+     "https://streaming.exclusive.radio/er/prince/icecast.audio"
     ]
    }
   ]
