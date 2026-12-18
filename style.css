@@ -35,8 +35,14 @@ button.play { flex: 1; display: flex; align-items: center; gap: 12px; text-align
 .sub { font-size: 12px; color: var(--sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 button.fav { flex: none; background: none; border: 0; color: var(--sub); font-size: 22px; padding: 10px 14px; }
 button.fav.on { color: #ffd34d; }
-.now { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--card);
-  border: 1px solid var(--accent); border-radius: 14px; padding: 12px; margin-bottom: 8px; }
+.now { background: var(--card); border: 1px solid var(--accent); border-radius: 14px; padding: 12px; margin-bottom: 8px; }
+.nowtop { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.song { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+.songtext { display: flex; flex-direction: column; min-width: 0; -webkit-user-select: text; user-select: text; }
+.songtitle { font-size: 16px; font-weight: 600; word-break: break-word; }
+.songtitle.none { color: var(--sub); font-weight: 400; }
+.songartist { font-size: 13px; color: var(--sub); word-break: break-word; }
+.copysong { flex: none; border: 1px solid var(--accent2); background: transparent; color: var(--accent2); border-radius: 10px; padding: 8px 10px; font-size: 13px; font-weight: 600; }
 .nowname { font-weight: 700; }
 .nowstate { font-size: 12px; color: var(--sub); }
 .nowstate.playing { color: var(--ok); }
@@ -57,3 +63,7 @@ select, input[type=search] { font-size: 16px; border-radius: 10px; border: 1px s
 input[type=search] { width: 100%; margin: 0 0 8px; }
 .note { color: var(--sub); font-size: 13px; margin: 4px; }
 footer { color: var(--sub); font-size: 11px; text-align: center; margin-top: 24px; }
+/* 再生中の局と曲名は画面の下にいつも表示 */
+.now { position: fixed; left: 8px; right: 8px; bottom: calc(env(safe-area-inset-bottom) + 8px); z-index: 6; margin: 0;
+  max-width: 744px; margin-left: auto; margin-right: auto; box-shadow: 0 6px 24px rgba(0,0,0,.5); }
+body.playing main { padding-bottom: 170px; }

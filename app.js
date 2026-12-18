@@ -63,7 +63,11 @@
     if (errors.length > 100) errors.length = 100;
     renderErrors();
   }
-  window.addEventListener('error', ev => report('アプリ内でエラーが起きました', `${ev.message}\n場所: ${ev.filename}:${ev.lineno}:${ev.colno}\n${ev.error?.stack || ''}`));
+  window.addEventListener('error', ev => {
+    // 曲名取得で読んだ他サイトのスクリプトの失敗は無視（曲名なしと表示するだけ）
+    if (!ev.filename || !ev.filename.startsWith(location.origin) || ev.message === 'Script error.') return;
+    report('アプリ内でエラーが起きました', `${ev.message}\n場所: ${ev.filename}:${ev.lineno}:${ev.colno}\n${ev.error?.stack || ''}`);
+  });
   window.addEventListener('unhandledrejection', ev => report('アプリ内で処理されなかったエラー', describe(ev.reason)));
 
   const hiddenText = () => {
@@ -108,6 +112,9 @@
   let userStopped = true;
   let stallTimer = null;
   let resumeTimer = null;
+  let playingUrl = null;
+  let song = null;           // { title, artist } または null（曲名なし）
+  let songInfo = '';
 
   function setState(s, text = '') { state = s; statusText = text; renderNowPlaying(); renderLists(); updateMediaSession(); }
 
@@ -118,8 +125,24 @@
     try { audio.load(); } catch { /* 無視 */ }
   }
 
+  function stopMeta() {
+    if (window.CRMeta) window.CRMeta.stop();
+    song = null; songInfo = '';
+  }
+  function startMeta(station, url) {
+    stopMeta();
+    if (!window.CRMeta) return;
+    window.CRMeta.start(url, (m, info) => {
+      if (!current || current.id !== station.id) return;
+      song = m; songInfo = info || '';
+      renderNowPlaying();
+      updateMediaSession();
+    });
+  }
+
   function stop() {
     gen++;
+    stopMeta();
     userStopped = true;
     clearInterval(resumeTimer); resumeTimer = null;
     stopAudio();
@@ -139,6 +162,7 @@
     const my = ++gen;
     userStopped = false;
     clearInterval(resumeTimer); resumeTimer = null;
+    stopMeta();
     current = station;
     lastStation = station;
     setState('connecting', '接続中…');
@@ -183,7 +207,7 @@
         setState('connecting', `接続中…（${i + 1}/${list.length}）`);
         const err = await attempt(list[i], my);
         if (my !== gen) return true;
-        if (!err) return true;
+        if (!err) { playingUrl = list[i]; return true; }
         failures.push(`${list[i]}\n   → ${err}`);
       }
       return false;
@@ -202,6 +226,7 @@
     if (my !== gen) return;
     if (ok) {
       setState('playing');
+      startMeta(station, playingUrl);
       return;
     }
     stopAudio();
@@ -289,9 +314,10 @@
     const s = current || lastStation;
     try {
       if (s) {
+        const hasSong = current && song && (song.title || song.artist);
         navigator.mediaSession.metadata = new MediaMetadata({
-          title: s.name,
-          artist: s.sub,
+          title: hasSong ? (song.title || song.artist) : s.name,
+          artist: hasSong ? `${song.artist ? song.artist + '・' : ''}${s.name}` : s.sub,
           album: APP_TITLE,
           artwork: [
             { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },
@@ -445,11 +471,16 @@
 
   function renderNowPlaying() {
     const el = $('#now');
+    document.body.classList.toggle('playing', !!current);
     if (!current) { el.hidden = true; el.innerHTML = ''; return; }
     el.hidden = false;
     const label = state === 'playing' ? (statusText || '再生中') : (statusText || '接続中…');
-    el.innerHTML = `<div class="nowtext"><div class="nowname">${esc(current.name)}</div><div class="nowstate ${state}">${esc(label)}</div></div>
-      <button id="stopBtn" aria-label="停止">■ 停止</button>`;
+    const songLine = state !== 'playing' ? ''
+      : (song ? `<div class="song"><div class="songtext" id="songText"><span class="songtitle">♪ ${esc(song.title || '（曲名なし）')}</span><span class="songartist">${esc(song.artist || '（歌手名なし）')}</span></div>
+          <button id="copySong" class="copysong">曲名をコピー</button></div>`
+        : `<div class="song"><div class="songtext"><span class="songtitle none">曲名なし</span>${songInfo ? `<span class="songartist">${esc(songInfo)}</span>` : ''}</div></div>`);
+    el.innerHTML = `<div class="nowtop"><div class="nowtext"><div class="nowname">${esc(current.name)}</div><div class="nowstate ${state}">${esc(label)}</div></div>
+      <button id="stopBtn" aria-label="停止">■ 停止</button></div>${songLine}`;
   }
 
   function renderProgress() {
@@ -488,6 +519,13 @@
       const ok = await copyText(allErrorText());
       t.textContent = ok ? 'コピーしました' : 'コピーできませんでした（長押しで選んでください）';
       setTimeout(() => { t.textContent = 'エラーを全部コピー'; }, 2500);
+      return;
+    }
+    if (t.id === 'copySong') {
+      const text = song ? `${song.title || '曲名なし'} / ${song.artist || '歌手名なし'}（${current ? current.name : ''}）` : '';
+      const ok = text && await copyText(text);
+      t.textContent = ok ? 'コピーしました' : 'コピーできませんでした';
+      setTimeout(() => { const b = document.getElementById('copySong'); if (b) b.textContent = '曲名をコピー'; }, 2000);
       return;
     }
     if (t.id === 'clearErr') { errors.length = 0; renderErrors(); return; }

@@ -1,4 +1,4 @@
-// シティラジオ 局データ（すべて無料・https・ブラウザで直接再生できる形式のみ）
+// シティラジオ 局データ（すべて無料・https・ブラウザで直接再生できる形式のみ。起動時に確認し、鳴らせない局は並べない）
 window.CR_CATEGORIES = [
  {
   "key": "citypop",
@@ -33,6 +33,52 @@ window.CR_CATEGORIES = [
      "https://m.radio.fm:8443/citypopone-192"
     ],
     "lookup": "City Pop One"
+   },
+   {
+    "id": "nightwaveplaza",
+    "name": "Nightwave Plaza",
+    "sub": "シティポップ・フューチャーファンク",
+    "urls": [
+     "https://radio.plaza.one/mp3",
+     "https://radio.plaza.one/ogg"
+    ],
+    "lookup": "Nightwave Plaza"
+   },
+   {
+    "id": "citypopgdl",
+    "name": "City Pop GDL",
+    "sub": "シティポップ（zeno.fm）",
+    "urls": [
+     "https://stream.zeno.fm/rmksrt451s8uv"
+    ],
+    "lookup": "City Pop GDL"
+   },
+   {
+    "id": "citypopcolombia",
+    "name": "City Pop Radio Colombia",
+    "sub": "シティポップ（zeno.fm）",
+    "urls": [
+     "https://stream.zeno.fm/wydiisoi7pftv"
+    ],
+    "lookup": "City Pop Radio Colombia"
+   },
+   {
+    "id": "citypopzeno",
+    "name": "City Pop",
+    "sub": "シティポップ（zeno.fm）",
+    "urls": [
+     "https://stream.zeno.fm/7ps12542808uv"
+    ]
+   },
+   {
+    "id": "jpopsakura",
+    "name": "J-Pop Sakura 懐かしい",
+    "sub": "70〜80年代の日本のポップス（asia DREAM radio）",
+    "urls": [
+     "https://igor.torontocast.com/SakuraNatsukashii",
+     "https://cast1.torontocast.com:2170/"
+    ],
+    "lookup": "J-Pop Sakura"
    }
   ]
  },
@@ -75,6 +121,71 @@ window.CR_CATEGORIES = [
      "https://listen.181fm.com/181-soul_128k.mp3"
     ],
     "lookup": "181.FM Soul"
+   },
+   {
+    "id": "181-oldschool",
+    "name": "181.FM Old School HipHop/RnB",
+    "sub": "オールドスクールR&B（アメリカ）",
+    "urls": [
+     "https://listen.181fm.com/181-oldschool_128k.mp3"
+    ],
+    "lookup": "181.FM Old School"
+   },
+   {
+    "id": "soulradioclassics",
+    "name": "Soul Radio Classics",
+    "sub": "クラシック・ソウル（laut.fm）",
+    "urls": [
+     "https://stream.laut.fm/soulradioclassics"
+    ]
+   },
+   {
+    "id": "astounded",
+    "name": "Astounded Old School",
+    "sub": "オールドスクールR&B（laut.fm）",
+    "urls": [
+     "https://stream.laut.fm/astounded"
+    ]
+   },
+   {
+    "id": "groove_classics",
+    "name": "Groove Classics",
+    "sub": "ファンク・ソウル・ブギー（laut.fm）",
+    "urls": [
+     "https://stream.laut.fm/groove_classics"
+    ]
+   },
+   {
+    "id": "zachi-funky",
+    "name": "Funky 70s 80s",
+    "sub": "70〜80年代ファンク（laut.fm）",
+    "urls": [
+     "https://stream.laut.fm/-z-a-c-h-i-4-u-funky-70s-80s"
+    ]
+   },
+   {
+    "id": "oldschoolzeno",
+    "name": "Oldschool Radio",
+    "sub": "オールドスクール（zeno.fm）",
+    "urls": [
+     "https://stream.zeno.fm/8vuh2mexpfhvv"
+    ]
+   },
+   {
+    "id": "ksrj",
+    "name": "KSRJ Slow Jams Radio",
+    "sub": "スロウジャム（zeno.fm）",
+    "urls": [
+     "https://stream.zeno.fm/0mbecucngnzuv"
+    ]
+   },
+   {
+    "id": "discofunkvoyage",
+    "name": "Disco Funk Voyage",
+    "sub": "ディスコ・ファンク（zeno.fm）",
+    "urls": [
+     "https://stream.zeno.fm/q6p6v39ygchvv"
+    ]
    }
   ]
  },
@@ -102,6 +213,76 @@ window.CR_CATEGORIES = [
      "https://shonanbeachfm.out.airtime.pro/shonanbeachfm_c"
     ],
     "lookup": "Shonan Beach FM"
+   },
+   {
+    "id": "sonicuniverse",
+    "name": "SomaFM Sonic Universe",
+    "sub": "ジャズ（SomaFM）",
+    "urls": [
+     "https://ice2.somafm.com/sonicuniverse-128-mp3",
+     "https://ice4.somafm.com/sonicuniverse-128-mp3"
+    ]
+   },
+   {
+    "id": "jazzclubbandstand",
+    "name": "Jazz Club Bandstand",
+    "sub": "ジャズ（asia DREAM radio・東京）",
+    "urls": [
+     "https://igor.torontocast.com:3220/"
+    ],
+    "lookup": "Jazz Club Bandstand"
+   },
+   {
+    "id": "adorejazz",
+    "name": "1.FM Adore Jazz",
+    "sub": "ジャズ（1.FM）",
+    "urls": [
+     "https://strm112.1.fm/ajazz_mobile_mp3"
+    ],
+    "lookup": "1.FM - Adore Jazz"
+   },
+   {
+    "id": "acidjazz",
+    "name": "Acid Jazz Radio",
+    "sub": "アシッドジャズ（laut.fm）",
+    "urls": [
+     "https://stream.laut.fm/acidjazz"
+    ]
+   },
+   {
+    "id": "jazzcrusader",
+    "name": "Jazz Crusader",
+    "sub": "ジャズ（laut.fm）",
+    "urls": [
+     "https://stream.laut.fm/jazzcrusader"
+    ]
+   },
+   {
+    "id": "jazzpearls",
+    "name": "Jazz Pearls",
+    "sub": "ジャズ（laut.fm）",
+    "urls": [
+     "https://stream.laut.fm/jazzpearls"
+    ]
+   },
+   {
+    "id": "jazzlovers",
+    "name": "Jazz Lovers",
+    "sub": "ジャズ（torontocast）",
+    "urls": [
+     "https://kathy.torontocast.com:3535/stream"
+    ],
+    "lookup": "Jazz Lovers"
+   },
+   {
+    "id": "smoothjazzmore",
+    "name": "Smooth Jazz and More",
+    "sub": "スムースジャズ",
+    "urls": [
+     "https://fred.torontocast.com:2485/stream",
+     "https://cast1.torontocast.com:1485/stream"
+    ],
+    "lookup": "Smooth Jazz and More"
    }
   ]
  },
@@ -119,6 +300,175 @@ window.CR_CATEGORIES = [
      "https://s2.myradiostream.com/4520/"
     ],
     "lookup": "Nonstop Casiopea"
+   },
+   {
+    "id": "181-fusionjazz",
+    "name": "181.FM Fusion Jazz",
+    "sub": "フュージョン（アメリカ）",
+    "urls": [
+     "https://listen.181fm.com/181-fusionjazz_128k.mp3"
+    ],
+    "lookup": "181.FM Fusion Jazz"
+   },
+   {
+    "id": "jazzrockfusion",
+    "name": "JazzRockFusion",
+    "sub": "ジャズロック・フュージョン（laut.fm）",
+    "urls": [
+     "https://stream.laut.fm/jazzrockfusion"
+    ]
+   },
+   {
+    "id": "fusion101",
+    "name": "Fusion 101",
+    "sub": "フュージョン（torontocast）",
+    "urls": [
+     "https://quincy.torontocast.com:2045/stream"
+    ],
+    "lookup": "Fusion 101"
+   },
+   {
+    "id": "fusionzone",
+    "name": "The Fusion Zone",
+    "sub": "フュージョン（zeno.fm）",
+    "urls": [
+     "https://stream.zeno.fm/1e8u9r7u7k0uv"
+    ],
+    "lookup": "The Fusion Zone"
+   },
+   {
+    "id": "groovefm",
+    "name": "Groove FM",
+    "sub": "ジャズファンク・グルーヴ（laut.fm）",
+    "urls": [
+     "https://stream.laut.fm/groovefm"
+    ]
+   },
+   {
+    "id": "eurosmoothjazz",
+    "name": "Euro Smooth Jazz",
+    "sub": "スムースジャズ・フュージョン（laut.fm）",
+    "urls": [
+     "https://stream.laut.fm/eurosmoothjazz"
+    ]
+   }
+  ]
+ },
+ {
+  "key": "reggae",
+  "title": "レゲエ",
+  "stations": [
+   {
+    "id": "somareggae",
+    "name": "SomaFM Heavyweight Reggae",
+    "sub": "レゲエ（SomaFM）",
+    "urls": [
+     "https://ice2.somafm.com/reggae-128-mp3",
+     "https://ice4.somafm.com/reggae-128-aac"
+    ]
+   },
+   {
+    "id": "181-reggae",
+    "name": "181.FM Reggae Roots",
+    "sub": "ルーツ・レゲエ（アメリカ）",
+    "urls": [
+     "https://listen.181fm.com/181-reggae_128k.mp3"
+    ],
+    "lookup": "181.FM Reggae Roots"
+   },
+   {
+    "id": "1fm-reggae",
+    "name": "1.FM ReggaeTrade",
+    "sub": "レゲエ（1.FM）",
+    "urls": [
+     "https://strm112.1.fm/reggae_mobile_mp3"
+    ],
+    "lookup": "1.FM - ReggaeTrade"
+   },
+   {
+    "id": "boxreggae",
+    "name": "BOX : Reggae Republic",
+    "sub": "レゲエ（BOX Radio）",
+    "urls": [
+     "https://play.streamafrica.net/reggaerepublic"
+    ],
+    "lookup": "Reggae Republic"
+   },
+   {
+    "id": "reggaechillcafe",
+    "name": "Reggae Chill Cafe",
+    "sub": "チル・レゲエ",
+    "urls": [
+     "https://maggie.torontocast.com:2020/stream/reggaechillcafe"
+    ],
+    "lookup": "Reggae Chill Cafe"
+   },
+   {
+    "id": "sensiroots",
+    "name": "Sensimedia Roots Reggae",
+    "sub": "ルーツ・レゲエ",
+    "urls": [
+     "https://sensiroots.radioca.st/",
+     "https://sensiroots.radioca.st/stream"
+    ],
+    "lookup": "Sensimedia"
+   },
+   {
+    "id": "blackroots",
+    "name": "Black Roots Radio",
+    "sub": "ルーツ・レゲエ",
+    "urls": [
+     "https://blackrootsradio.radioca.st/streams/128kbps"
+    ],
+    "lookup": "Black Roots Radio"
+   },
+   {
+    "id": "reggaeparadise",
+    "name": "Reggae Paradise",
+    "sub": "レゲエ（laut.fm）",
+    "urls": [
+     "https://stream.laut.fm/reggae-paradise"
+    ]
+   },
+   {
+    "id": "purestuffreggae",
+    "name": "Pure Stuff Reggae Station",
+    "sub": "レゲエ（laut.fm）",
+    "urls": [
+     "https://stream.laut.fm/pure-stuff-reggae-station"
+    ]
+   },
+   {
+    "id": "mountainreggae",
+    "name": "Mountain Reggae Radio",
+    "sub": "レゲエ（laut.fm）",
+    "urls": [
+     "https://stream.laut.fm/mountainreggaeradio"
+    ]
+   },
+   {
+    "id": "radiojamaica",
+    "name": "Radio Jamaica",
+    "sub": "ジャマイカ発レゲエ（zeno.fm）",
+    "urls": [
+     "https://stream.zeno.fm/ebqnzkvyv9duv"
+    ]
+   },
+   {
+    "id": "roots961",
+    "name": "Roots 96.1 FM",
+    "sub": "ルーツ・レゲエ（zeno.fm）",
+    "urls": [
+     "https://stream.zeno.fm/pnp236t7nbruv"
+    ]
+   },
+   {
+    "id": "dancehalllink",
+    "name": "Dancehall Reggae Link",
+    "sub": "ダンスホール（radio.co）",
+    "urls": [
+     "https://streamer.radio.co/s037e0fa4f/listen"
+    ]
    }
   ]
  },
