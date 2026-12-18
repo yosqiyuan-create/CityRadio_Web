@@ -83,93 +83,119 @@ window.CR_CATEGORIES = [
   ]
  },
  {
-  "key": "rnb80s",
-  "title": "80s R&B",
+  "key": "rock80s",
+  "title": "80sロック",
   "stations": [
    {
-    "id": "181-80sliternb",
-    "name": "181.FM 80's Lite RnB",
-    "sub": "80年代のR&B（アメリカ）",
+    "id": "181-hairband",
+    "name": "181.FM 80's Hairband",
+    "sub": "80年代ロック（アメリカ）",
     "urls": [
-     "https://listen.181fm.com/181-80sliternb_128k.mp3"
+     "https://listen.181fm.com/181-hairband_128k.mp3",
+     "https://listen.181fm.com/181-hairband_64k.aac?noPreRoll=true"
     ],
-    "lookup": "181.FM 80's Lite RnB"
+    "lookup": "181.FM 80's Hairband"
    },
    {
-    "id": "80s80s-soul",
-    "name": "80s80s Funk & Soul",
-    "sub": "80年代ファンク・ソウル（ドイツ）",
+    "id": "hairbandradio",
+    "name": "Hair Band Radio",
+    "sub": "80年代ロック（torontocast）",
     "urls": [
-     "https://regiocast.streamabc.net/regc-80s80ssoul8277002-mp3-192-1187403"
+     "https://quincy.torontocast.com:3115/stream"
     ],
-    "lookup": "80s80s Funk & Soul"
+    "lookup": "Hair Band Radio"
    },
+   {
+    "id": "hairband",
+    "name": "Hair Band",
+    "sub": "80年代ロック（torontocast）",
+    "urls": [
+     "https://daniel.torontocast.com:2335/stream"
+    ]
+   },
+   {
+    "id": "thechoice80s",
+    "name": "The Choice - 80's Hair & 80's Hits",
+    "sub": "80年代ロックとヒット（Live365）",
+    "urls": [
+     "https://streaming.live365.com/a36545",
+     "https://das-edge12-live365-dal02.cdnstream.com/a36545"
+    ],
+    "lookup": "The Choice 80's Hair"
+   },
+   {
+    "id": "rock80szeno",
+    "name": "Rock 80s Radio",
+    "sub": "80年代ロック（zeno.fm）",
+    "urls": [
+     "https://stream.zeno.fm/2xpftynf8tzuv"
+    ]
+   },
+   {
+    "id": "80srockradio",
+    "name": "80s Rock Radio",
+    "sub": "80年代ロック（zeno.fm）",
+    "urls": [
+     "https://stream.zeno.fm/tff4qgph1jbtv"
+    ]
+   },
+   {
+    "id": "rockfm80s",
+    "name": "Rock FM 80s",
+    "sub": "80年代ロック（zeno.fm）",
+    "urls": [
+     "https://stream.zeno.fm/mgdzyz8nc18uv"
+    ]
+   },
+   {
+    "id": "laut-80s90srock",
+    "name": "80s-90s Rock",
+    "sub": "80〜90年代ロック（laut.fm）",
+    "urls": [
+     "https://stream.laut.fm/80s-90s-rock"
+    ]
+   },
+   {
+    "id": "laut-80erpoprock",
+    "name": "80er Pop-Rock",
+    "sub": "80年代ポップロック（laut.fm）",
+    "urls": [
+     "https://stream.laut.fm/0-24%2080er%20pop%20rock"
+    ]
+   },
+   {
+    "id": "rdmixclassicrock",
+    "name": "RdMix Classic Rock 70s 80s 90s",
+    "sub": "70〜90年代ロック（torontocast）",
+    "urls": [
+     "https://cast1.torontocast.com:4610/stream"
+    ],
+    "lookup": "RdMix Classic Rock"
+   }
+  ]
+ },
+ {
+  "key": "mellowrnb",
+  "title": "R&B（メロー）",
+  "stations": [
    {
     "id": "1fm-slowjamz",
     "name": "1.FM Slow Jamz",
-    "sub": "スロウジャム・クラシックR&B（スイス）",
+    "sub": "スロウジャム（スイス）",
     "urls": [
-     "https://strmreg.1.fm/slowjamz_mobile_mp3"
+     "https://strmreg.1.fm/slowjamz_mobile_mp3",
+     "https://strm112.1.fm/slowjamz_mobile_mp3"
     ],
     "lookup": "1.FM - Slow Jamz"
    },
    {
-    "id": "181-soul",
-    "name": "181.FM Soul",
-    "sub": "クラシック・ソウル（アメリカ）",
+    "id": "181-80sliternb",
+    "name": "181.FM 80's Lite RnB",
+    "sub": "80年代のゆったりR&B（アメリカ）",
     "urls": [
-     "https://listen.181fm.com/181-soul_128k.mp3"
+     "https://listen.181fm.com/181-80sliternb_128k.mp3"
     ],
-    "lookup": "181.FM Soul"
-   },
-   {
-    "id": "181-oldschool",
-    "name": "181.FM Old School HipHop/RnB",
-    "sub": "オールドスクールR&B（アメリカ）",
-    "urls": [
-     "https://listen.181fm.com/181-oldschool_128k.mp3"
-    ],
-    "lookup": "181.FM Old School"
-   },
-   {
-    "id": "soulradioclassics",
-    "name": "Soul Radio Classics",
-    "sub": "クラシック・ソウル（laut.fm）",
-    "urls": [
-     "https://stream.laut.fm/soulradioclassics"
-    ]
-   },
-   {
-    "id": "astounded",
-    "name": "Astounded Old School",
-    "sub": "オールドスクールR&B（laut.fm）",
-    "urls": [
-     "https://stream.laut.fm/astounded"
-    ]
-   },
-   {
-    "id": "groove_classics",
-    "name": "Groove Classics",
-    "sub": "ファンク・ソウル・ブギー（laut.fm）",
-    "urls": [
-     "https://stream.laut.fm/groove_classics"
-    ]
-   },
-   {
-    "id": "zachi-funky",
-    "name": "Funky 70s 80s",
-    "sub": "70〜80年代ファンク（laut.fm）",
-    "urls": [
-     "https://stream.laut.fm/-z-a-c-h-i-4-u-funky-70s-80s"
-    ]
-   },
-   {
-    "id": "oldschoolzeno",
-    "name": "Oldschool Radio",
-    "sub": "オールドスクール（zeno.fm）",
-    "urls": [
-     "https://stream.zeno.fm/8vuh2mexpfhvv"
-    ]
+    "lookup": "181.FM 80's Lite RnB"
    },
    {
     "id": "ksrj",
@@ -180,11 +206,55 @@ window.CR_CATEGORIES = [
     ]
    },
    {
-    "id": "discofunkvoyage",
-    "name": "Disco Funk Voyage",
-    "sub": "ディスコ・ファンク（zeno.fm）",
+    "id": "musizman-slowjams",
+    "name": "Slow Jams Radio",
+    "sub": "スロウジャム（Musizman）",
     "urls": [
-     "https://stream.zeno.fm/q6p6v39ygchvv"
+     "https://stream.radiojar.com/ypargqan2qzuv"
+    ],
+    "lookup": "Musizman Radio Slow Jams"
+   },
+   {
+    "id": "bigfm-slowjamz",
+    "name": "bigFM Slow Jamz",
+    "sub": "スロウジャム（ドイツ）",
+    "urls": [
+     "https://stream.bigfm.de/slowjamz/mp3-128/radiobrowser"
+    ],
+    "lookup": "bigFM Slow Jamz"
+   },
+   {
+    "id": "funx-slowjamz",
+    "name": "FunX Slow Jamz",
+    "sub": "スロウジャム（オランダ）",
+    "urls": [
+     "https://icecast.omroep.nl/funx-slowjamz-bb-mp3"
+    ],
+    "lookup": "FunX Slow Jamz"
+   },
+   {
+    "id": "generations-slowjam",
+    "name": "Générations Slow Jam",
+    "sub": "スロウジャム（フランス）",
+    "urls": [
+     "https://gene-wr11.ice.infomaniak.ch/gene-wr11.mp3"
+    ],
+    "lookup": "Générations Slow jam"
+   },
+   {
+    "id": "quietstormstation",
+    "name": "The Quiet Storm Station",
+    "sub": "クワイエット・ストーム",
+    "urls": [
+     "https://ais-sa1.streamon.fm/7167_48k.aac/playlist.m3u8"
+    ]
+   },
+   {
+    "id": "soulradioclassics",
+    "name": "Soul Radio Classics",
+    "sub": "クラシック・ソウル（laut.fm）",
+    "urls": [
+     "https://stream.laut.fm/soulradioclassics"
     ]
    }
   ]
