@@ -2,39 +2,25 @@
 (() => {
   'use strict';
 
-  const VERSION = 'v1.0.7';
+  const VERSION = 'v1.0.9';
   const APP_TITLE = 'シティラジオ by Urushihara';
   const START_TIMEOUT_MS = 15000;   // これ以内に音が出なければ次の配信先へ
   const STALL_LIMIT_MS = 25000;     // 再生中にこれ以上止まったら再接続
   const CHECK_PARALLEL = 6;
   const PROBE_AUDIO_MS = 9000;
-  const LS = { favs: 'cr.favs.v1', area: 'cr.nhkArea.v1', checks: 'cr.checks.v3', open: 'cr.openPrefs.v1' };
+  const LS = { favs: 'cr.favs.v1', checks: 'cr.checks.v4' };
 
   // ---------- 保存 ----------
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch { return d; } };
   const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { report('保存できませんでした', describe(e)); } };
 
   let favorites = load(LS.favs, []);
-  let nhkArea = load(LS.area, 'tokyo');
   let checks = load(LS.checks, {});          // id -> { ok, url, reason, at }
-  let openPrefs = new Set(load(LS.open, ['沖縄県']));
   let checking = { done: 0, total: 0, running: false };
-  let search = '';
 
   // ---------- 局 ----------
   const categories = window.CR_CATEGORIES || [];
-  const areas = window.CR_NHK_AREAS || [];
-  const OFFICIAL = window.CR_OFFICIAL;
-  const communityLinks = window.CR_COMMUNITY_LINKS || [];
-  // NHKとコミュニティFMは直接鳴らさない。公式の聴取ページを開くボタンだけ出す
-  const nhkLinks = () => {
-    const a = areas.find(x => x.key === nhkArea) || areas[0];
-    return [['r1', 'NHKラジオ第1'], ['r2', 'NHKラジオ第2'], ['fm', 'NHK-FM']]
-      .map(([ch, name]) => ({ name, sub: `らじる★らじる・${a.title}`, href: OFFICIAL.nhk(ch, a.key) }));
-  };
-  const linkOf = l => ({ name: l.name, sub: OFFICIAL.names[l.service], pref: l.pref, href: OFFICIAL[l.service](l.id) });
-  const isLinkCat = key => key === 'nhk' || key === 'community';
-  const stationsOf = key => isLinkCat(key) ? [] : (categories.find(c => c.key === key)?.stations || []);
+  const stationsOf = key => categories.find(c => c.key === key)?.stations || [];
   const allStations = () => categories.flatMap(c => stationsOf(c.key));
   const byId = id => allStations().find(s => s.id === id);
 
@@ -237,7 +223,7 @@
     checks[station.id] = { ok: false, reason: failures.join('\n'), at: Date.now() };
     save(LS.checks, checks);
     setState('idle');
-    report(`「${station.name}」を再生できませんでした${station.rbExact ? '（別の局には変えていません）' : ''}`,
+    report(`「${station.name}」を再生できませんでした${station.exact ? '（別の局には変えていません）' : ''}`,
       `試した配信先と理由（全${failures.length}件）:\n` + failures.map((f, i) => `${i + 1}. ${f}`).join('\n'));
   }
 
@@ -397,7 +383,6 @@
   }
 
   async function checkStation(s) {
-    if (s.rbExact && !s.urls.length) return { ok: false, reason: s.exactError || 'Radio Browser で配信先が見つかっていません', at: Date.now() };
     const reasons = [];
     for (const u of s.urls) {
       const r = await probe(u);
@@ -468,15 +453,6 @@
     </li>`;
   }
 
-  // 公式ページへ飛ぶボタン（直接再生の局とは色と印で見分けられる）
-  function linkHTML(l) {
-    return `<li class="row linkrow"><a class="golink" href="${esc(l.href)}" target="_blank" rel="noopener">
-      <span class="icon">↗</span>
-      <span class="text"><span class="name">${esc(l.name)}</span><span class="sub">公式ページで聴く・${esc(l.sub)}${l.pref ? '・' + esc(l.pref) : ''}</span></span>
-      <span class="badge">公式ページ</span></a></li>`;
-  }
-  const LINK_NOTE = '<p class="note linknote">↗ この分類は、シティラジオの中では鳴らしません。押すと公式の聴取ページが開きます。</p>';
-
   let listTimer = null;
   const renderListsSoon = () => { if (!listTimer) listTimer = setTimeout(() => { listTimer = null; renderLists(); }, 250); };
 
@@ -489,36 +465,9 @@
     const html = [];
     for (const c of categories) {
       const list = stationsOf(c.key).filter(visible);
-      if (c.key === 'nhk') {
-        const opts = areas.map(a => `<option value="${a.key}"${a.key === nhkArea ? ' selected' : ''}>${esc(a.title)}</option>`).join('');
-        html.push(`<section class="linksec"><h2>NHK <span class="tag">公式ページ</span></h2>${LINK_NOTE}<label class="area">地域 <select id="nhkArea">${opts}</select></label>`
-          + `<ul>${nhkLinks().map(linkHTML).join('')}</ul></section>`);
-        continue;
-      }
-      if (c.key === 'community') {
-        const q = search.trim();
-        const all = communityLinks.map(linkOf);
-        let body;
-        if (q) {
-          const hits = all.filter(l => l.name.includes(q) || (l.pref || '').includes(q) || l.sub.includes(q));
-          body = hits.length ? `<ul>${hits.map(linkHTML).join('')}</ul>` : '<p class="note">見つかりませんでした</p>';
-        } else {
-          const groups = new Map();
-          for (const l of all) { const p = l.pref || 'その他'; if (!groups.has(p)) groups.set(p, []); groups.get(p).push(l); }
-          body = [...groups.entries()].map(([p, ls]) =>
-            `<details data-pref="${esc(p)}"${openPrefs.has(p) ? ' open' : ''}><summary>${esc(p)}（${ls.length}）</summary><ul>${ls.map(linkHTML).join('')}</ul></details>`).join('');
-        }
-        html.push(`<section class="linksec"><h2>コミュニティFM <span class="tag">公式ページ</span></h2>${LINK_NOTE}
-          <input id="search" type="search" placeholder="局名・都道府県で探す" value="${esc(search)}" autocomplete="off">
-          <div id="communityBody">${body}</div></section>`);
-        continue;
-      }
       html.push(`<section><h2>${esc(c.title)}</h2>${list.length ? `<ul>${list.map(rowHTML).join('')}</ul>` : `<p class="note">${checking.running ? '確認中…' : '今は鳴らせる局がありません'}</p>`}</section>`);
     }
-    const focused = document.activeElement && document.activeElement.id === 'search';
-    const pos = focused ? document.activeElement.selectionStart : 0;
     $('#lists').innerHTML = html.join('');
-    if (focused) { const el = $('#search'); el.focus(); try { el.setSelectionRange(pos, pos); } catch { /* 無視 */ } }
   }
 
   function renderNowPlaying() {
@@ -546,12 +495,14 @@
   function renderErrors() {
     const el = $('#errors');
     const hidden = hiddenText();
+    const exactHidden = allStations().filter(st => st.exact && checks[st.id] && checks[st.id].ok === false);
     if (!errors.length && !hidden) { el.hidden = true; el.innerHTML = ''; return; }
     el.hidden = false;
     el.innerHTML = `<h2>エラー・聞けない局（全文）</h2>
       <div class="errbtns"><button id="copyErr">エラーを全部コピー</button><button id="clearErr" class="ghost">消す</button></div>
       ${errors.map(e => `<pre>[${esc(e.at)}] ${esc(e.title)}\n${esc(e.detail)}</pre>`).join('')}
-      ${hidden ? `<details><summary>並べていない局と理由</summary><pre>${esc(hidden)}</pre></details>` : ''}`;
+      ${exactHidden.map(st => `<pre>【一覧に並べていない局】${esc(st.name)}（別の局には変えていません）\n${esc(checks[st.id].reason)}</pre>`).join('')}
+      ${hidden ? `<details open><summary>並べていない局と理由（全文）</summary><pre>${esc(hidden)}</pre></details>` : ''}`;
   }
 
   // ---------- 操作 ----------
@@ -583,22 +534,6 @@
     if (t.id === 'clearErr') { errors.length = 0; renderErrors(); return; }
     if (t.id === 'updateBtn') { await updateApp(t); return; }
   });
-  document.addEventListener('change', ev => {
-    if (ev.target.id === 'nhkArea') {
-      nhkArea = ev.target.value; save(LS.area, nhkArea);
-      renderLists();
-    }
-  });
-  document.addEventListener('input', ev => {
-    if (ev.target.id === 'search') { search = ev.target.value; renderLists(); }
-  });
-  document.addEventListener('toggle', ev => {
-    const d = ev.target;
-    if (d.tagName === 'DETAILS' && d.dataset.pref) {
-      if (d.open) openPrefs.add(d.dataset.pref); else openPrefs.delete(d.dataset.pref);
-      save(LS.open, [...openPrefs]);
-    }
-  }, true);
 
   // ---------- 更新ボタン ----------
   async function updateApp(btn) {
@@ -677,56 +612,10 @@
 
   // ---------- 名前が完全一致する局を Radio Browser から取る（似た別の局には変えない） ----------
   const RB_HOSTS = ['https://de1.api.radio-browser.info', 'https://de2.api.radio-browser.info', 'https://fi1.api.radio-browser.info', 'https://all.api.radio-browser.info'];
-  async function resolveExact() {
-    const targets = categories.flatMap(c => c.stations).filter(s => s.rbExact);
-    await Promise.all(targets.map(async s => {
-      const tried = [];
-      let list = null;
-      for (const h of RB_HOSTS) {
-        const url = `${h}/json/stations/search?name=${encodeURIComponent(s.rbExact)}&nameExact=true&limit=50`;
-        try {
-          const r = await fetchWithTimeout(url, {}, 9000);
-          if (!r.ok) throw new Error(`HTTP ${r.status} ${r.statusText}`);
-          list = await r.json();
-          tried.push(`${url}\n   → 成功（${list.length}件）`);
-          break;
-        } catch (e) {
-          tried.push(`${url}\n   → ${e.name === 'AbortError' ? '9秒以内に応答がありませんでした' : describe(e).replace(/\n/g, ' ')}`);
-        }
-      }
-      if (!list) {
-        s.urls = [];
-        s.exactError = `Radio Browser に接続できず、「${s.rbExact}」を探せませんでした。\n` + tried.join('\n');
-        report(`「${s.rbExact}」を読み込めませんでした（別の局には変えていません）`, s.exactError);
-        return;
-      }
-      const exact = list.filter(it => String(it.name || '').trim() === s.rbExact);
-      const https = [], http = [];
-      for (const it of exact) {
-        for (const k of ['url_resolved', 'url']) {
-          const u = String(it[k] || '').trim();
-          if (!u) continue;
-          if (u.startsWith('https://')) { if (!https.includes(u)) https.push(u); }
-          else if (!http.includes(u)) http.push(u);
-        }
-      }
-      s.urls = https;
-      s.rbFound = exact.map(it => `${it.name}（${it.stationuuid}） 配信: ${it.url_resolved || it.url}${it.lastcheckok === 0 ? ' ※Radio Browserの最終確認では不通' : ''}`);
-      if (!exact.length) {
-        s.exactError = `Radio Browser に名前が完全一致する局「${s.rbExact}」がありませんでした。\n検索結果: ${list.length ? list.map(it => it.name).join(' / ') : '0件'}\n` + tried.join('\n');
-        report(`「${s.rbExact}」が見つかりませんでした（別の局には変えていません）`, s.exactError);
-      } else if (!https.length) {
-        s.exactError = `Radio Browser に「${s.rbExact}」はありましたが、httpsの配信がありません。httpの配信はiPhoneのWeb版では鳴らせないため使いません。\n見つかった配信:\n` + http.map(u => '・' + u).join('\n');
-        report(`「${s.rbExact}」は https の配信がないため入れていません（別の局には変えていません）`, s.exactError);
-      }
-    }));
-  }
-
   // ---------- 起動 ----------
   function start() {
     $('#version').textContent = VERSION;
     $('#appname').textContent = 'by Urushihara';
-    if (!areas.some(a => a.key === nhkArea)) nhkArea = 'tokyo';
     renderLists();
     renderErrors();
     renderNowPlaying();
@@ -737,7 +626,6 @@
     }
     Promise.all([
       loadDynamic().catch(e => report('局一覧の追加読み込みでエラー', describe(e))),
-      resolveExact().catch(e => report('名前が完全一致する局の読み込みでエラー', describe(e))),
     ]).finally(() => { renderLists(); checkAll(); });
   }
   start();
