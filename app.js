@@ -2,7 +2,7 @@
 (() => {
   'use strict';
 
-  const VERSION = 'v1.0.0';
+  const VERSION = 'v1.0.1';
   const APP_TITLE = 'シティラジオ by Urushihara';
   const START_TIMEOUT_MS = 15000;   // これ以内に音が出なければ次の配信先へ
   const STALL_LIMIT_MS = 25000;     // 再生中にこれ以上止まったら再接続
@@ -575,6 +575,51 @@
     }
   }
 
+  // ---------- 公開されている無料局リスト（radio-browser.info）から局を足す ----------
+  async function loadDynamic() {
+    for (const c of categories) {
+      if (!c.rbTags || !c.rbTags.length) continue;
+      const cacheKey = `cr.dyn.${c.key}.v1`;
+      let found = null;
+      try {
+        found = await Promise.race([
+          (async () => {
+            const hosts = ['https://de1.api.radio-browser.info', 'https://de2.api.radio-browser.info', 'https://fi1.api.radio-browser.info', 'https://all.api.radio-browser.info'];
+            for (const h of hosts) {
+              try {
+                const out = [];
+                for (const tag of c.rbTags) {
+                  const r = await fetchWithTimeout(`${h}/json/stations/bytagexact/${encodeURIComponent(tag)}?hidebroken=true&order=clickcount&reverse=true&limit=40`, {}, 8000);
+                  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+                  out.push(...await r.json());
+                }
+                return out;
+              } catch { /* 次のサーバーへ */ }
+            }
+            throw new Error('radio-browser.info に接続できませんでした');
+          })(),
+          new Promise((_, rej) => setTimeout(() => rej(new Error('10秒以内に応答がありませんでした')), 10000)),
+        ]);
+      } catch (e) {
+        found = load(cacheKey, []);
+        if (!found.length) report(`「${c.title}」の局一覧を追加で読み込めませんでした（内蔵の局だけ表示します）`, describe(e));
+      }
+      const known = new Set(c.stations.flatMap(s => s.urls));
+      const knownNames = new Set(c.stations.map(s => s.name.toLowerCase()));
+      const added = [];
+      for (const it of found || []) {
+        const url = it.url_resolved && it.url_resolved.startsWith('https://') ? it.url_resolved : (it.url && it.url.startsWith('https://') ? it.url : null);
+        const name = String(it.name || '').trim();
+        if (!url || !name || known.has(url) || knownNames.has(name.toLowerCase())) continue;
+        known.add(url); knownNames.add(name.toLowerCase());
+        added.push({ id: `rb-${it.stationuuid || url}`, name, sub: `${c.title}（${it.country || '海外'}）`, urls: [url] });
+        if (added.length >= 20) break;
+      }
+      if (found && found.length) save(cacheKey, found.slice(0, 80));
+      c.stations.push(...added);
+    }
+  }
+
   // ---------- 起動 ----------
   function start() {
     $('#version').textContent = VERSION;
@@ -588,7 +633,7 @@
       let reloaded = false;
       navigator.serviceWorker.addEventListener('controllerchange', () => { if (!reloaded && document.visibilityState === 'visible' && !current) { reloaded = true; location.reload(); } });
     }
-    checkAll();
+    loadDynamic().catch(e => report('局一覧の追加読み込みでエラー', describe(e))).finally(() => { renderLists(); checkAll(); });
   }
   start();
 })();

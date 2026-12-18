@@ -103,6 +103,16 @@
       });
       return list;
     }
+    // AzuraCast（/listen/<局>/...）
+    m = path.match(/^\/listen\/([^/]+)\//);
+    if (m) {
+      const code = m[1];
+      list.push(async () => {
+        const j = await getJSON(`${u.origin}/api/nowplaying/${encodeURIComponent(code)}`);
+        const s = j.now_playing && j.now_playing.song;
+        return valid(s && (s.title || s.artist ? { title: s.title, artist: s.artist } : split(s.text)));
+      });
+    }
     // HLS（ListenRadio・NHKなど）は曲名を出していない
     if (/\.m3u8(\?|$)/i.test(path)) return list;
 

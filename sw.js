@@ -1,5 +1,5 @@
-/* シティラジオ v1.0.0 — 画面の部品だけを保存。音声は保存しない */
-const CACHE = 'cityradio-v1.0.0-b';
+/* シティラジオ v1.0.1 — 画面の部品だけを保存。音声は保存しない */
+const CACHE = 'cityradio-v1.0.1';
 const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'meta.js', 'stations.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 

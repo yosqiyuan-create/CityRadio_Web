@@ -473,6 +473,45 @@ window.CR_CATEGORIES = [
   ]
  },
  {
+  "key": "loversrock",
+  "title": "ラバーズロック",
+  "rbTags": [
+   "lovers rock",
+   "loversrock",
+   "lovers-rock"
+  ],
+  "stations": [
+   {
+    "id": "blackberrylovers",
+    "name": "BlackBerry Lovers Rock Radio",
+    "sub": "ラバーズロック（UK）",
+    "urls": [
+     "https://live.blackberryradio.org/8148/stream"
+    ],
+    "lookup": "BlackBerry Lovers Rock"
+   },
+   {
+    "id": "loversrockradio",
+    "name": "Loversrockradio",
+    "sub": "ラバーズロック専門（UK）",
+    "urls": [
+     "https://us3new.listen2myradio.com:2199/listen.php?port=8325&type=s2&mount=%2Fstream"
+    ],
+    "lookup": "Loversrockradio"
+   },
+   {
+    "id": "reggaeclassicsmix",
+    "name": "Reggae Classics Mix",
+    "sub": "ラバーズロック・ルーツ（Jammin Vibez）",
+    "urls": [
+     "https://online.jamminvibezradio.com/listen/reggae/stream.low",
+     "https://online.jamminvibezradio.com/listen/reggae/stream"
+    ],
+    "lookup": "Reggae Classics Mix"
+   }
+  ]
+ },
+ {
   "key": "nhk",
   "title": "NHK",
   "stations": []
