@@ -2,13 +2,13 @@
 (() => {
   'use strict';
 
-  const VERSION = 'v1.0.5';
+  const VERSION = 'v1.0.7';
   const APP_TITLE = 'シティラジオ by Urushihara';
   const START_TIMEOUT_MS = 15000;   // これ以内に音が出なければ次の配信先へ
   const STALL_LIMIT_MS = 25000;     // 再生中にこれ以上止まったら再接続
-  const CHECK_TIMEOUT_MS = 9000;
   const CHECK_PARALLEL = 6;
-  const LS = { favs: 'cr.favs.v1', area: 'cr.nhkArea.v1', checks: 'cr.checks.v1', open: 'cr.openPrefs.v1' };
+  const PROBE_AUDIO_MS = 9000;
+  const LS = { favs: 'cr.favs.v1', area: 'cr.nhkArea.v1', checks: 'cr.checks.v3', open: 'cr.openPrefs.v1' };
 
   // ---------- 保存 ----------
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch { return d; } };
@@ -24,18 +24,19 @@
   // ---------- 局 ----------
   const categories = window.CR_CATEGORIES || [];
   const areas = window.CR_NHK_AREAS || [];
-  const nhkStations = () => {
+  const OFFICIAL = window.CR_OFFICIAL;
+  const communityLinks = window.CR_COMMUNITY_LINKS || [];
+  // NHKとコミュニティFMは直接鳴らさない。公式の聴取ページを開くボタンだけ出す
+  const nhkLinks = () => {
     const a = areas.find(x => x.key === nhkArea) || areas[0];
-    return [
-      { id: `nhk-r1-${a.key}`, name: 'NHKラジオ第1', sub: `らじる★らじる・${a.title}`, urls: [a.r1] },
-      { id: `nhk-r2-${a.key}`, name: 'NHKラジオ第2', sub: `らじる★らじる・${a.title}`, urls: [a.r2] },
-      { id: `nhk-fm-${a.key}`, name: 'NHK-FM', sub: `らじる★らじる・${a.title}`, urls: [a.fm] },
-    ];
+    return [['r1', 'NHKラジオ第1'], ['r2', 'NHKラジオ第2'], ['fm', 'NHK-FM']]
+      .map(([ch, name]) => ({ name, sub: `らじる★らじる・${a.title}`, href: OFFICIAL.nhk(ch, a.key) }));
   };
-  const stationsOf = key => key === 'nhk' ? nhkStations() : (categories.find(c => c.key === key)?.stations || []);
+  const linkOf = l => ({ name: l.name, sub: OFFICIAL.names[l.service], pref: l.pref, href: OFFICIAL[l.service](l.id) });
+  const isLinkCat = key => key === 'nhk' || key === 'community';
+  const stationsOf = key => isLinkCat(key) ? [] : (categories.find(c => c.key === key)?.stations || []);
   const allStations = () => categories.flatMap(c => stationsOf(c.key));
-  const byId = id => allStations().find(s => s.id === id)
-    || areas.flatMap(a => ['r1', 'r2', 'fm'].map(ch => ({ id: `nhk-${ch}-${a.key}`, name: ch === 'r1' ? 'NHKラジオ第1' : ch === 'r2' ? 'NHKラジオ第2' : 'NHK-FM', sub: `らじる★らじる・${a.title}`, urls: [a[ch]] }))).find(s => s.id === id);
+  const byId = id => allStations().find(s => s.id === id);
 
   // ---------- エラー（全文） ----------
   const errors = [];
@@ -343,32 +344,56 @@
     return fetch(url, { ...opts, signal: ctl.signal, cache: 'no-store' }).finally(() => clearTimeout(t));
   }
 
+  // 音声を実際に読み込めるかを、音を消した別のプレーヤーで確かめる（何も再生していない時だけ）
+  const probeAudio = new Audio();
+  probeAudio.muted = true;
+  probeAudio.setAttribute('playsinline', '');
+  probeAudio.preload = 'auto';
+  let probeLock = Promise.resolve();
+  const waitIdle = async () => { while (current) await new Promise(r => setTimeout(r, 1500)); };
+
+  // 鳴るかどうかは fetch では決めない。音を消した audio 要素で実際に再生し、再生位置が進んだら「鳴る」
+  let needGesture = false;
+  function audioProbe(url) {
+    const run = async () => {
+      await waitIdle();
+      return new Promise(resolve => {
+        let done = false, start = null;
+        const finish = v => {
+          if (done) return; done = true;
+          clearTimeout(t); clearInterval(watch);
+          probeAudio.removeEventListener('timeupdate', tick);
+          probeAudio.removeEventListener('error', errH);
+          try { probeAudio.pause(); probeAudio.removeAttribute('src'); probeAudio.load(); } catch { /* 無視 */ }
+          resolve(v);
+        };
+        const tick = () => {
+          const ct = probeAudio.currentTime;
+          if (start === null) { start = ct; return; }
+          if (ct - start >= 0.5 || (ct > 0.5 && !probeAudio.paused)) finish({ ok: true });
+        };
+        const errH = () => finish({ ok: false, reason: 'audio要素で再生できませんでした。' + describe(probeAudio.error).replace(/\n/g, ' ') });
+        const t = setTimeout(() => finish({ ok: false, reason: `${PROBE_AUDIO_MS / 1000}秒以内に音が出ませんでした（audio要素で再生して確認）` }), PROBE_AUDIO_MS);
+        const watch = setInterval(() => { if (current) finish({ ok: null }); }, 500); // 再生を始めたら確認は後回し
+        probeAudio.addEventListener('timeupdate', tick);
+        probeAudio.addEventListener('error', errH);
+        probeAudio.src = url;
+        const p = probeAudio.play();
+        if (p && p.catch) p.catch(e => {
+          if (!e) return;
+          if (e.name === 'NotAllowedError') { needGesture = true; finish({ ok: null }); }
+          else if (e.name !== 'AbortError') finish({ ok: false, reason: `audio要素で再生できませんでした（${e.name}）。${e.message || ''}` });
+        });
+      });
+    };
+    const next = probeLock.then(run, run);
+    probeLock = next.catch(() => {});
+    return next;
+  }
+
   async function probe(url) {
     if (!url.startsWith('https://')) return { ok: false, reason: 'httpsではないため、iPhoneのWeb版では鳴らせません' };
-    const isHls = /\.m3u8(\?|$)/i.test(url);
-    if (isHls) {
-      try {
-        const r = await fetchWithTimeout(url, { mode: 'cors' }, CHECK_TIMEOUT_MS);
-        if (!r.ok) return { ok: false, reason: `HTTP ${r.status} ${r.statusText}` };
-        const t = await r.text();
-        if (!t.trim().startsWith('#EXTM3U')) return { ok: false, reason: '配信の目録（m3u8）の中身が正しくありません: ' + t.slice(0, 200) };
-        return { ok: true };
-      } catch (e) {
-        if (e.name === 'AbortError') return { ok: false, reason: `${CHECK_TIMEOUT_MS / 1000}秒以内に応答がありませんでした` };
-        // 配信元が他サイトからの読み取りを許していないだけの場合があるので、到達だけ確かめる
-      }
-    }
-    try {
-      const ctl = new AbortController();
-      const t = setTimeout(() => ctl.abort(), CHECK_TIMEOUT_MS);
-      await fetch(url, { mode: 'no-cors', signal: ctl.signal, cache: 'no-store' });
-      clearTimeout(t);
-      ctl.abort(); // 音声本体は読まない
-      return { ok: true };
-    } catch (e) {
-      if (e.name === 'AbortError') return { ok: false, reason: `${CHECK_TIMEOUT_MS / 1000}秒以内に応答がありませんでした` };
-      return { ok: false, reason: '配信先に接続できませんでした（' + describe(e).replace(/\n/g, ' ') + '）' };
-    }
+    return audioProbe(url);
   }
 
   async function checkStation(s) {
@@ -376,12 +401,14 @@
     const reasons = [];
     for (const u of s.urls) {
       const r = await probe(u);
+      if (r.ok === null) return null; // 再生中のため確認を後回し
       if (r.ok) return { ok: true, url: u, at: Date.now() };
       reasons.push(`${u}\n   → ${r.reason}`);
     }
     return { ok: false, reason: reasons.join('\n'), at: Date.now() };
   }
 
+  const pendingRecheck = new Set();
   async function checkAll() {
     if (checking.running) return;
     if (!navigator.onLine) { report('オフラインのため局の確認をしませんでした', '前回の確認結果で一覧を表示しています。'); return; }
@@ -392,7 +419,7 @@
     const worker = async () => {
       while (i < list.length) {
         const s = list[i++];
-        try { checks[s.id] = await checkStation(s); } catch (e) { checks[s.id] = { ok: false, reason: describe(e), at: Date.now() }; }
+        try { const r = await checkStation(s); if (r) checks[s.id] = r; else if (!needGesture) pendingRecheck.add(s.id); } catch (e) { checks[s.id] = { ok: false, reason: describe(e), at: Date.now() }; }
         checking.done++;
         renderProgress();
         renderListsSoon();
@@ -401,10 +428,26 @@
     await Promise.all(Array.from({ length: CHECK_PARALLEL }, worker));
     checking.running = false;
     save(LS.checks, checks);
+    if (pendingRecheck.size) {
+      // 再生中で確かめられなかった局は、止めた後にもう一度確かめる
+      const ids = [...pendingRecheck]; pendingRecheck.clear();
+      waitIdle().then(async () => {
+        for (const id of ids) { const st = byId(id); if (!st) continue; const r = await checkStation(st); if (r) checks[id] = r; }
+        save(LS.checks, checks); renderLists(); renderErrors();
+      });
+    }
     renderProgress();
     renderLists();
     renderErrors();
   }
+
+  // iPhoneが自動再生を止めた時は、画面に一度触れた時に確認をやり直す
+  document.addEventListener('pointerdown', () => {
+    if (!needGesture || checking.running) return;
+    needGesture = false;
+    probeAudio.play().catch(() => {}); // 触れた操作の中で一度許可を得る
+    checkAll();
+  }, true);
 
   const visible = s => checks[s.id]?.ok === true || (current && current.id === s.id);
 
@@ -425,6 +468,15 @@
     </li>`;
   }
 
+  // 公式ページへ飛ぶボタン（直接再生の局とは色と印で見分けられる）
+  function linkHTML(l) {
+    return `<li class="row linkrow"><a class="golink" href="${esc(l.href)}" target="_blank" rel="noopener">
+      <span class="icon">↗</span>
+      <span class="text"><span class="name">${esc(l.name)}</span><span class="sub">公式ページで聴く・${esc(l.sub)}${l.pref ? '・' + esc(l.pref) : ''}</span></span>
+      <span class="badge">公式ページ</span></a></li>`;
+  }
+  const LINK_NOTE = '<p class="note linknote">↗ この分類は、シティラジオの中では鳴らしません。押すと公式の聴取ページが開きます。</p>';
+
   let listTimer = null;
   const renderListsSoon = () => { if (!listTimer) listTimer = setTimeout(() => { listTimer = null; renderLists(); }, 250); };
 
@@ -439,25 +491,24 @@
       const list = stationsOf(c.key).filter(visible);
       if (c.key === 'nhk') {
         const opts = areas.map(a => `<option value="${a.key}"${a.key === nhkArea ? ' selected' : ''}>${esc(a.title)}</option>`).join('');
-        html.push(`<section><h2>NHK</h2><label class="area">地域 <select id="nhkArea">${opts}</select></label>`
-          + (list.length ? `<ul>${list.map(rowHTML).join('')}</ul>` : `<p class="note">${checking.running ? '確認中…' : 'この地域のNHKは今は鳴らせないため並べていません'}</p>`)
-          + `</section>`);
+        html.push(`<section class="linksec"><h2>NHK <span class="tag">公式ページ</span></h2>${LINK_NOTE}<label class="area">地域 <select id="nhkArea">${opts}</select></label>`
+          + `<ul>${nhkLinks().map(linkHTML).join('')}</ul></section>`);
         continue;
       }
       if (c.key === 'community') {
         const q = search.trim();
+        const all = communityLinks.map(linkOf);
         let body;
         if (q) {
-          const hits = list.filter(s => s.name.includes(q) || (s.pref || '').includes(q) || s.sub.includes(q));
-          body = hits.length ? `<ul>${hits.map(rowHTML).join('')}</ul>` : '<p class="note">見つかりませんでした</p>';
+          const hits = all.filter(l => l.name.includes(q) || (l.pref || '').includes(q) || l.sub.includes(q));
+          body = hits.length ? `<ul>${hits.map(linkHTML).join('')}</ul>` : '<p class="note">見つかりませんでした</p>';
         } else {
           const groups = new Map();
-          for (const s of list) { const p = s.pref || 'その他'; if (!groups.has(p)) groups.set(p, []); groups.get(p).push(s); }
-          body = [...groups.entries()].map(([p, ss]) =>
-            `<details data-pref="${esc(p)}"${openPrefs.has(p) ? ' open' : ''}><summary>${esc(p)}（${ss.length}）</summary><ul>${ss.map(rowHTML).join('')}</ul></details>`).join('');
-          if (!body) body = `<p class="note">${checking.running ? '確認中…' : '今は鳴らせる局がありません'}</p>`;
+          for (const l of all) { const p = l.pref || 'その他'; if (!groups.has(p)) groups.set(p, []); groups.get(p).push(l); }
+          body = [...groups.entries()].map(([p, ls]) =>
+            `<details data-pref="${esc(p)}"${openPrefs.has(p) ? ' open' : ''}><summary>${esc(p)}（${ls.length}）</summary><ul>${ls.map(linkHTML).join('')}</ul></details>`).join('');
         }
-        html.push(`<section><h2>コミュニティFM（${list.length}局）</h2>
+        html.push(`<section class="linksec"><h2>コミュニティFM <span class="tag">公式ページ</span></h2>${LINK_NOTE}
           <input id="search" type="search" placeholder="局名・都道府県で探す" value="${esc(search)}" autocomplete="off">
           <div id="communityBody">${body}</div></section>`);
         continue;
@@ -536,8 +587,6 @@
     if (ev.target.id === 'nhkArea') {
       nhkArea = ev.target.value; save(LS.area, nhkArea);
       renderLists();
-      const pending = nhkStations().filter(s => !checks[s.id]);
-      Promise.all(pending.map(async s => { checks[s.id] = await checkStation(s); })).then(() => { save(LS.checks, checks); renderLists(); renderErrors(); });
     }
   });
   document.addEventListener('input', ev => {
@@ -676,7 +725,7 @@
   // ---------- 起動 ----------
   function start() {
     $('#version').textContent = VERSION;
-    $('#appname').textContent = APP_TITLE;
+    $('#appname').textContent = 'by Urushihara';
     if (!areas.some(a => a.key === nhkArea)) nhkArea = 'tokyo';
     renderLists();
     renderErrors();

@@ -11,10 +11,11 @@ body { padding-bottom: env(safe-area-inset-bottom); }
 header { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between;
   gap: 8px; padding: calc(env(safe-area-inset-top) + 10px) 14px 10px;
   background: linear-gradient(180deg, #ff5e87 0%, #c04a9a 60%, #1d1440 100%); }
-.title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+.title { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 8px; min-width: 0; }
+.title img { align-self: center; }
 .title img { border-radius: 10px; }
-h1 { margin: 0; font-size: 22px; }
-.byline { font-size: 12px; opacity: .9; }
+h1 { margin: 0; font-size: 21px; white-space: nowrap; }
+.byline { font-size: 13px; opacity: .95; white-space: nowrap; }
 .update { flex: none; border: 0; border-radius: 999px; padding: 8px 14px; font-size: 15px; font-weight: 600;
   background: rgba(255,255,255,.9); color: #1d1440; }
 .update:disabled { opacity: .6; }
@@ -67,3 +68,9 @@ footer { color: var(--sub); font-size: 11px; text-align: center; margin-top: 24p
 .now { position: fixed; left: 8px; right: 8px; bottom: calc(env(safe-area-inset-bottom) + 8px); z-index: 6; margin: 0;
   max-width: 744px; margin-left: auto; margin-right: auto; box-shadow: 0 6px 24px rgba(0,0,0,.5); }
 body.playing main { padding-bottom: 170px; }
+/* 公式ページへ飛ぶボタン（直接再生の局と見分ける） */
+.linksec h2 .tag, .golink .badge { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: #3a3320; color: #f2c14e; border: 1px solid #f2c14e; vertical-align: middle; white-space: nowrap; }
+.linknote { color: #f2c14e; }
+a.golink { flex: 1; display: flex; align-items: center; gap: 12px; padding: 12px 14px; color: inherit; text-decoration: none; min-width: 0; }
+a.golink .icon { background: transparent; border: 1.5px dashed #f2c14e; color: #f2c14e; }
+a.golink .text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
