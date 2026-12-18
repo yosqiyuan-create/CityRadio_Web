@@ -179,6 +179,24 @@ window.CR_CATEGORIES = [
   "title": "R&B（メロー）",
   "stations": [
    {
+    "id": "ex-sade",
+    "name": "Exclusively Sade",
+    "sub": "シャーデー専門（Exclusive Radio）",
+    "urls": [
+     "https://streaming.exclusive.radio/er/sade/icecast.audio"
+    ],
+    "lookup": "Exclusively Sade"
+   },
+   {
+    "id": "ex-smoothsoul",
+    "name": "Exclusively Quiet Storm",
+    "sub": "シャーデーなどゆったりしたソウル（Exclusive Radio）",
+    "urls": [
+     "https://streaming.exclusive.radio/er/quietstorm/icecast.audio",
+     "https://streaming.exclusive.radio/er/smoothsoul/icecast.audio"
+    ]
+   },
+   {
     "id": "1fm-slowjamz",
     "name": "1.FM Slow Jamz",
     "sub": "スロウジャム（スイス）",
@@ -255,6 +273,88 @@ window.CR_CATEGORIES = [
     "sub": "クラシック・ソウル（laut.fm）",
     "urls": [
      "https://stream.laut.fm/soulradioclassics"
+    ]
+   }
+  ],
+  "rbNames": [
+   {
+    "q": "sade",
+    "match": "\\bsade\\b",
+    "exclude": "sa[uú]de",
+    "label": "シャーデー"
+   }
+  ]
+ },
+ {
+  "key": "michaeljackson",
+  "title": "マイケル・ジャクソン",
+  "rbNames": [
+   {
+    "q": "michael jackson",
+    "match": "michael ?jackson|\\bMJ\\b"
+   }
+  ],
+  "stations": [
+   {
+    "id": "ex-mj",
+    "name": "Exclusively Michael Jackson",
+    "sub": "マイケル・ジャクソン専門（Exclusive Radio）",
+    "urls": [
+     "https://streaming.exclusive.radio/er/michaeljackson/icecast.audio"
+    ],
+    "lookup": "Exclusively Michael Jackson"
+   },
+   {
+    "id": "105-mj",
+    "name": "Radio 105 Music Star Michael Jackson",
+    "sub": "マイケル・ジャクソン専門（イタリア）",
+    "urls": [
+     "https://icy.unitedradio.it/um2908.mp3"
+    ],
+    "lookup": "Michael Jackson music star"
+   },
+   {
+    "id": "mj-unbreakable",
+    "name": "Michael Jackson - Radio Unbreakable",
+    "sub": "マイケル・ジャクソン専門",
+    "urls": [
+     "https://streaming.shoutcast.com/MichaelJackson-RadioUnbreakable-Umjp"
+    ],
+    "lookup": "Radio Unbreakable"
+   },
+   {
+    "id": "mj-radiofm",
+    "name": "Michael Jackson Radio FM",
+    "sub": "マイケル・ジャクソン専門",
+    "urls": [
+     "https://stream.rcast.net/206554"
+    ],
+    "lookup": "Michael Jackson Radio FM"
+   },
+   {
+    "id": "80s80s-mj",
+    "name": "80s80s Michael Jackson",
+    "sub": "マイケル・ジャクソン専門（ドイツ）",
+    "urls": [
+     "https://streams.80s80s.de/mj/mp3-192/",
+     "https://streams.80s80s.de/mj/mp3-128/"
+    ],
+    "lookup": "80s80s Michael Jackson"
+   },
+   {
+    "id": "webradio-mj",
+    "name": "Web Rádio Michael Jackson",
+    "sub": "マイケル・ジャクソン専門（ブラジル）",
+    "urls": [
+     "https://hts02.kshost.com.br:8062/live"
+    ]
+   },
+   {
+    "id": "radio-mjci",
+    "name": "Radio MJ - Webradio MJCI",
+    "sub": "マイケル・ジャクソン専門（フランス）",
+    "urls": [
+     "https://ecmanager2.pro-fhi.net:1625/stream"
     ]
    }
   ]

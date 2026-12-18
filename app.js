@@ -2,7 +2,7 @@
 (() => {
   'use strict';
 
-  const VERSION = 'v1.0.2';
+  const VERSION = 'v1.0.3';
   const APP_TITLE = 'シティラジオ by Urushihara';
   const START_TIMEOUT_MS = 15000;   // これ以内に音が出なければ次の配信先へ
   const STALL_LIMIT_MS = 25000;     // 再生中にこれ以上止まったら再接続
@@ -578,8 +578,12 @@
   // ---------- 公開されている無料局リスト（radio-browser.info）から局を足す ----------
   async function loadDynamic() {
     for (const c of categories) {
-      if (!c.rbTags || !c.rbTags.length) continue;
-      const cacheKey = `cr.dyn.${c.key}.v1`;
+      const queries = [
+        ...(c.rbTags || []).map(t => ({ path: `bytagexact/${encodeURIComponent(t)}` })),
+        ...(c.rbNames || []).map(n => ({ path: `byname/${encodeURIComponent(n.q)}`, match: n.match && new RegExp(n.match, 'i'), exclude: n.exclude && new RegExp(n.exclude, 'i'), label: n.label })),
+      ];
+      if (!queries.length) continue;
+      const cacheKey = `cr.dyn.${c.key}.v2`;
       let found = null;
       try {
         found = await Promise.race([
@@ -588,10 +592,11 @@
             for (const h of hosts) {
               try {
                 const out = [];
-                for (const tag of c.rbTags) {
-                  const r = await fetchWithTimeout(`${h}/json/stations/bytagexact/${encodeURIComponent(tag)}?hidebroken=true&order=clickcount&reverse=true&limit=40`, {}, 8000);
+                for (const q of queries) {
+                  const r = await fetchWithTimeout(`${h}/json/stations/${q.path}?hidebroken=true&order=clickcount&reverse=true&limit=40`, {}, 8000);
                   if (!r.ok) throw new Error(`HTTP ${r.status}`);
-                  out.push(...await r.json());
+                  const arr = await r.json();
+                  out.push(...arr.filter(it => (!q.match || q.match.test(it.name || '')) && (!q.exclude || !q.exclude.test(it.name || ''))).map(it => ({ ...it, _label: q.label })));
                 }
                 return out;
               } catch { /* 次のサーバーへ */ }
@@ -612,7 +617,7 @@
         const name = String(it.name || '').trim();
         if (!url || !name || known.has(url) || knownNames.has(name.toLowerCase())) continue;
         known.add(url); knownNames.add(name.toLowerCase());
-        added.push({ id: `rb-${it.stationuuid || url}`, name, sub: `${c.title}（${it.country || '海外'}）`, urls: [url] });
+        added.push({ id: `rb-${it.stationuuid || url}`, name, sub: `${it._label || c.title}（${it.country || '海外'}）`, urls: [url] });
         if (added.length >= 20) break;
       }
       if (found && found.length) save(cacheKey, found.slice(0, 80));
