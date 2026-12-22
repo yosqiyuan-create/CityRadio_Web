@@ -337,9 +337,7 @@ window.CR_CATEGORIES = [
     "name": "SomaFM Sonic Universe",
     "sub": "ジャズ（SomaFM）",
     "urls": [
-     "https://ice.somafm.com/sonicuniverse-128-mp3",
-     "https://ice2.somafm.com/sonicuniverse-128-mp3",
-     "https://ice4.somafm.com/sonicuniverse-128-mp3"
+     "https://ice1.somafm.com/sonicuniverse-128-mp3"
     ]
    },
    {
@@ -408,7 +406,7 @@ window.CR_CATEGORIES = [
     "name": "Jazz24",
     "sub": "アメリカ・シアトルのジャズ専門局",
     "urls": [
-     "https://live.amperwave.net/direct/ppm-jazz24mp3-ibc1"
+     "https://knkx-live-a.edge.audiocdn.com/6285_128k"
     ]
    },
    {
