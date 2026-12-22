@@ -2,7 +2,7 @@
 (() => {
   'use strict';
 
-  const VERSION = 'v1.0.10';
+  const VERSION = 'v1.0.11';
   const APP_TITLE = 'シティラジオ by Urushihara';
   const START_TIMEOUT_MS = 15000;   // これ以内に音が出なければ次の配信先へ
   const STALL_LIMIT_MS = 25000;     // 再生中にこれ以上止まったら再接続
@@ -456,19 +456,37 @@
   let listTimer = null;
   const renderListsSoon = () => { if (!listTimer) listTimer = setTimeout(() => { listTimer = null; renderLists(); }, 250); };
 
+  // 検索：言葉を消すと元の一覧に戻る。見つからない時も検索欄はそのまま使える
+  let search = '';
+  const norm = t => String(t || '').normalize('NFKC').toLowerCase().replace(/\s+/g, '');
+  const matches = (s, q) => norm(`${s.name} ${s.sub || ''}`).includes(q);
+
   function renderLists() {
+    const q = norm(search);
     // お気に入り
-    const favStations = favorites.map(byId).filter(Boolean);
+    const favStations = favorites.map(byId).filter(Boolean).filter(s => !q || matches(s, q));
     $('#favorites').innerHTML = favStations.length
       ? `<h2>★ お気に入り</h2><ul>${favStations.map(rowHTML).join('')}</ul>` : '';
 
     const html = [];
     for (const c of categories) {
       const list = stationsOf(c.key).filter(visible);
+      if (q) {
+        const hits = norm(c.title).includes(q) ? list : list.filter(s => matches(s, q));
+        if (hits.length) html.push(`<section><h2>${esc(c.title)}</h2><ul>${hits.map(rowHTML).join('')}</ul></section>`);
+        continue;
+      }
       html.push(`<section><h2>${esc(c.title)}</h2>${list.length ? `<ul>${list.map(rowHTML).join('')}</ul>` : `<p class="note">${checking.running ? '確認中…' : '今は鳴らせる局がありません'}</p>`}</section>`);
     }
+    if (q && !html.length && !favStations.length) html.push('<p class="note notfound">見つかりませんでした</p>');
     $('#lists').innerHTML = html.join('');
   }
+  document.addEventListener('input', ev => {
+    if (ev.target.id === 'search') { search = ev.target.value; renderLists(); }
+  });
+  document.addEventListener('search', ev => {
+    if (ev.target.id === 'search') { search = ev.target.value; renderLists(); }
+  }, true);
 
   function renderNowPlaying() {
     const el = $('#now');
@@ -479,7 +497,7 @@
     const songLine = state !== 'playing' ? ''
       : (song ? `<div class="song"><div class="songtext" id="songText"><span class="songtitle">♪ ${esc(song.title || '（曲名なし）')}</span><span class="songartist">${esc(song.artist || '（歌手名なし）')}</span></div>
           <button id="copySong" class="copysong">曲名をコピー</button></div>`
-        : `<div class="song"><div class="songtext"><span class="songtitle none">曲名なし</span>${songInfo ? `<span class="songartist">${esc(songInfo)}</span>` : ''}</div></div>`);
+        : `<div class="song"><div class="songtext"><span class="songtitle none">曲名なし</span></div></div>`);
     el.innerHTML = `<div class="nowtop"><div class="nowtext"><div class="nowname">${esc(current.name)}</div><div class="nowstate ${state}">${esc(label)}</div></div>
       <button id="stopBtn" aria-label="停止">■ 停止</button></div>${songLine}`;
   }

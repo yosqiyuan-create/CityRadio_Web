@@ -20,7 +20,7 @@
   <div class="title">
     <img src="icons/icon-192.png" alt="" width="40" height="40">
     <h1>シティラジオ</h1>
-    <span class="byline"><span id="appname">by Urushihara</span> <span id="version">v1.0.10</span></span>
+    <span class="byline"><span id="appname">by Urushihara</span> <span id="version">v1.0.11</span></span>
   </div>
   <button id="updateBtn" class="update">更新</button>
 </header>
@@ -28,10 +28,9 @@
   <div id="errors" class="errors" hidden></div>
   <div id="now" class="now" hidden></div>
   <div id="progress" class="progress" hidden></div>
-  <p class="hint">局を押すと再生、もう一度押すと停止。☆でお気に入り。</p>
+  <input id="search" class="search" type="search" placeholder="検索" autocomplete="off" enterkeyhint="search">
   <div id="favorites"></div>
   <div id="lists"></div>
-  <footer>無料で公開されている配信だけを使っています。有料の局・エリア外の局は入っていません。</footer>
 </main>
 <audio id="player" preload="none" playsinline></audio>
 <script src="stations.js"></script>

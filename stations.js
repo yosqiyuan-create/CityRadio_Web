@@ -303,6 +303,15 @@ window.CR_CATEGORIES = [
   "title": "ジャズ",
   "stations": [
    {
+    "id": "ex-milesdavis",
+    "name": "Exclusively Miles Davis",
+    "sub": "マイルス・デイビス専門（Exclusive Radio 公式の直接配信）",
+    "exact": true,
+    "urls": [
+     "https://streaming.exclusive.radio/er/milesdavis/icecast.audio"
+    ]
+   },
+   {
     "id": "jazzsakura",
     "name": "Jazz Sakura",
     "sub": "asia DREAM radio（ジャズ）",
@@ -328,6 +337,7 @@ window.CR_CATEGORIES = [
     "name": "SomaFM Sonic Universe",
     "sub": "ジャズ（SomaFM）",
     "urls": [
+     "https://ice.somafm.com/sonicuniverse-128-mp3",
      "https://ice2.somafm.com/sonicuniverse-128-mp3",
      "https://ice4.somafm.com/sonicuniverse-128-mp3"
     ]
@@ -392,6 +402,38 @@ window.CR_CATEGORIES = [
      "https://cast1.torontocast.com:1485/stream"
     ],
     "lookup": "Smooth Jazz and More"
+   },
+   {
+    "id": "jazz24",
+    "name": "Jazz24",
+    "sub": "アメリカ・シアトルのジャズ専門局",
+    "urls": [
+     "https://live.amperwave.net/direct/ppm-jazz24mp3-ibc1"
+    ]
+   },
+   {
+    "id": "wbgo",
+    "name": "WBGO Jazz 88.3",
+    "sub": "アメリカ・ニューアークのジャズ専門局",
+    "urls": [
+     "https://ais-sa8.cdnstream1.com/3629_128.mp3"
+    ]
+   },
+   {
+    "id": "radioswissjazz",
+    "name": "Radio Swiss Jazz",
+    "sub": "スイスのジャズ専門局",
+    "urls": [
+     "https://stream.srg-ssr.ch/m/rsj/mp3_128"
+    ]
+   },
+   {
+    "id": "tsfjazz",
+    "name": "TSF Jazz",
+    "sub": "フランス・パリのジャズ専門局",
+    "urls": [
+     "https://tsfjazz.ice.infomaniak.ch/tsfjazz-high.mp3"
+    ]
    }
   ]
  },
