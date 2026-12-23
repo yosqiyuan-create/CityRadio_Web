@@ -2,24 +2,30 @@
 (() => {
   'use strict';
 
-  const VERSION = 'v1.0.14';
+  const VERSION = 'v1.0.15';
   const APP_TITLE = 'シティラジオ by Urushihara';
   const START_TIMEOUT_MS = 15000;   // これ以内に音が出なければ次の配信先へ
   const STALL_LIMIT_MS = 25000;     // 再生中にこれ以上止まったら再接続
-  const LS = { favs: 'cr.favs.v1', checks: 'cr.checks.v4', boost: 'cr.boost.v1', noBoost: 'cr.noBoost.v1' };
+  const LS = { favsOld: 'cr.favs.v1', favs: 'cr.favs.v2', boostOld: 'cr.boost.v1', noBoostOld: 'cr.noBoost.v1', checks: 'cr.checks.v4', boost: 'cr.boost.v2', noBoost: 'cr.noBoost.v2', custom: 'cr.genres.v1' };
 
   // ---------- 保存 ----------
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch { return d; } };
   const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { report('保存できませんでした', describe(e)); } };
 
-  let favorites = load(LS.favs, []);
+  let favorites = load(LS.favs, []);   // [{ k: 配信アドレスの鍵, name, sub, url }]（配信アドレスで覚える）
   let checks = load(LS.checks, {});          // id -> { ok, url, reason, at }
 
   // ---------- 局 ----------
   const categories = window.CR_CATEGORIES || [];
   const stationsOf = key => categories.find(c => c.key === key)?.stations || [];
   const allStations = () => categories.flatMap(c => stationsOf(c.key));
-  const byId = id => allStations().find(s => s.id === id);
+  for (const c of categories) for (const s of c.stations) s.cat = c.key;
+  const byId = id => allStations().find(s => s.id === id) || favExtra().find(s => s.id === id);
+  // 星と音量アップは配信アドレスで覚える（アプリが探してきた局でも、次に開いた時に残る）
+  const skey = s => urlKey((s && s.urls && s.urls[0]) || '');
+  const byKey = k => allStations().find(s => s.urls.some(u => urlKey(u) === k));
+  const favExtra = () => favorites.filter(f => !byKey(f.k)).map(f => ({ id: `fav-${f.k}`, name: f.name, sub: f.sub || '', urls: [f.url], fav: true }));
+  const isFav = s => favorites.some(f => f.k === skey(s) || s.urls.some(u => urlKey(u) === f.k));
 
   // ---------- エラー（全文） ----------
   const errors = [];
@@ -178,7 +184,7 @@
   }
   function boostStart(level) {
     const station = current;
-    if (!station || state !== 'playing' || !playingUrl || document.hidden || noBoost[station.id]) return;
+    if (!station || state !== 'playing' || !playingUrl || document.hidden || noBoost[skey(station)]) return;
     if (!ensureGraph()) return;
     if (actx.state !== 'running') actx.resume().catch(() => {});
     boostOff();
@@ -193,7 +199,7 @@
       if (boostState === 'trying' && !audio.paused) {
         // 配信側が増幅を許していない → この局は音量アップ不可として覚える
         cleanup(); boostOff();
-        noBoost[station.id] = true; save(LS.noBoost, noBoost); delete boostPref[station.id]; save(LS.boost, boostPref);
+        noBoost[skey(station)] = true; save(LS.noBoost, noBoost); delete boostPref[skey(station)]; save(LS.boost, boostPref);
         renderNowPlaying(); return;
       }
       if (boostState === 'on') { cleanup(); boostOff(); renderNowPlaying(); }
@@ -214,14 +220,14 @@
           gainNode.gain.value = boostLevel;
           audio.muted = true;          // 2台目の大きい音に切り替え
           boostState = 'on';
-          boostPref[station.id] = boostLevel; save(LS.boost, boostPref);
+          boostPref[skey(station)] = boostLevel; save(LS.boost, boostPref);
           renderNowPlaying();
         } else if (playingAt && now - playingAt > 2500) {
           // 再生は始まったのに無音 → この局は音量アップ不可として覚える
           cleanup();
           const silent = actx.state === 'running';
           boostOff();
-          if (silent) { noBoost[station.id] = true; save(LS.noBoost, noBoost); delete boostPref[station.id]; save(LS.boost, boostPref); }
+          if (silent) { noBoost[skey(station)] = true; save(LS.noBoost, noBoost); delete boostPref[skey(station)]; save(LS.boost, boostPref); }
           renderNowPlaying();
         } else if (now - t0 > 8000) {
           cleanup(); boostOff(); renderNowPlaying(); // つながらない時は通常再生のまま
@@ -235,20 +241,20 @@
     }, 100);
   }
   function boostCycle() {
-    if (!current || noBoost[current.id]) return;
+    if (!current || noBoost[skey(current)]) return;
     boostWarm();
     const cur = boostState === 'off' ? 0 : boostLevel;
     const next = cur === 0 ? 1.5 : cur === 1.5 ? 2 : 0;
-    if (next === 0) { boostOff(); delete boostPref[current.id]; save(LS.boost, boostPref); renderNowPlaying(); return; }
-    if (boostState === 'on') { boostLevel = next; gainNode.gain.value = next; boostPref[current.id] = next; save(LS.boost, boostPref); renderNowPlaying(); return; }
+    if (next === 0) { boostOff(); delete boostPref[skey(current)]; save(LS.boost, boostPref); renderNowPlaying(); return; }
+    if (boostState === 'on') { boostLevel = next; gainNode.gain.value = next; boostPref[skey(current)] = next; save(LS.boost, boostPref); renderNowPlaying(); return; }
     boostStart(next);
   }
   function boostAuto() {
-    if (current && boostPref[current.id] && !noBoost[current.id]) boostStart(boostPref[current.id]);
+    if (current && boostPref[skey(current)] && !noBoost[skey(current)]) boostStart(boostPref[skey(current)]);
   }
   function boostButton() {
     if (!current || state !== 'playing') return '';
-    if (noBoost[current.id]) return '<button id="boostBtn" class="boost ng" disabled>音量アップ不可</button>';
+    if (noBoost[skey(current)]) return '<button id="boostBtn" class="boost ng" disabled>音量アップ不可</button>';
     const label = boostState === 'trying' ? `音量アップ ${Math.round(boostLevel * 100)}%…`
       : boostState === 'on' ? `音量アップ ${Math.round(boostLevel * 100)}%` : '音量アップ 切';
     return `<button id="boostBtn" class="boost${boostState === 'on' ? ' on' : ''}">${label}</button>`;
@@ -291,7 +297,7 @@
     setState('connecting', '接続中…');
     // iPhoneは押した瞬間にplay()を呼ばないと音を出させてくれないため、最初の候補はここで同期的に開始する
     const preferred = checks[station.id]?.ok && checks[station.id].url ? [checks[station.id].url] : [];
-    const urls = [...new Set([...preferred, ...station.urls])];
+    const urls = [...new Set([...preferred, ...station.urls])].filter(u => !blocked(u));
     run(station, urls, my);
   }
 
@@ -339,7 +345,7 @@
     if (!ok && station.lookup && my === gen) {
       setState('connecting', '別の配信先を検索中…');
       try {
-        const found = (await radioBrowser(station.lookup)).filter(u => !urls.includes(u));
+        const found = (await radioBrowser(station.lookup)).filter(u => !urls.includes(u) && !blocked(u));
         if (!found.length) failures.push(`radio-browser.info で「${station.lookup}」の別の配信先（https）は見つかりませんでした`);
         ok = await tryList(found);
       } catch (e) {
@@ -538,11 +544,11 @@
   }
 
   async function checkStation(a, s) {
-    if (!s.urls || !s.urls.length) return { ok: false, reason: '配信先がありません' };
+    if (!usableUrls(s).length) return { ok: false, reason: 'Live365や広告が割り込む配信、またはhttpsでない配信のため使いません' };
     const deadline = Date.now() + CHECK_MS;
     const reasons = [];
     let timedOut = false;
-    for (const u of s.urls) {
+    for (const u of usableUrls(s)) {
       const left = deadline - Date.now();
       if (left < 500) { timedOut = true; break; }
       if (!u.startsWith('https://')) { reasons.push(`${u}\n   → httpsではないため使いません`); continue; }
@@ -554,17 +560,37 @@
     return { ok: timedOut ? null : false, reason: reasons.join('\n') || `${CHECK_MS / 1000}秒以内に確認できませんでした` };
   }
 
-  async function checkAll() {
+  const queue = [];
+  const collectingKeys = new Set();   // 候補を集めている分類（集め終わるまで確認係は待つ）
+  function enqueue(list) {
+    for (const s of list) {
+      if (pending.has(s.id)) continue;
+      pending.add(s.id); delete session[s.id];
+      queue.push({ s, round: 1 });
+    }
+    renderListsSoon();
+    if (list.length && !checkRunning && typeof startWorkers === 'function') startWorkers();
+  }
+  const okCount = key => stationsOf(key).filter(x => session[x.id]?.ok).length;
+  function checkAll() {
+    // 内蔵の局を先に、集めた候補は分類をまたいで人気順に交互に並べる
+    const fixed = allStations().filter(s => !s.dyn);
+    const dyn = [];
+    const lists = categories.map(c => c.stations.filter(s => s.dyn));
+    for (let i = 0; lists.some(l => i < l.length); i++) for (const l of lists) if (l[i]) dyn.push(l[i]);
+    enqueue([...fixed, ...dyn]);
+    startWorkers();
+  }
+  async function startWorkers() {
     if (checkRunning) return;
     checkRunning = true;
-    const list = allStations();
-    for (const s of list) { pending.add(s.id); delete session[s.id]; }
-    const queue = list.map(s => ({ s, round: 1 }));
-    renderListsSoon();
     const worker = async a => {
-      while (queue.length) {
+      for (;;) {
+        if (!queue.length) { if (!collectingKeys.size) break; await new Promise(r => setTimeout(r, 400)); continue; }
         const job = queue.shift();
         const { s } = job;
+        // その分類が20局に達したら、残りの候補は試さない
+        if (s.dyn && okCount(s.cat) >= PER_CATEGORY) { pending.delete(s.id); session[s.id] = { ok: false, reason: '分類の上限（20局）に達したため' }; renderListsSoon(); continue; }
         let r;
         try { r = await checkStation(a, s); } catch (e) { r = { ok: false, reason: describe(e) }; }
         if (r.ok === null && job.round === 1) { queue.push({ s, round: 2 }); continue; } // 後でもう1回だけ
@@ -581,6 +607,7 @@
     renderListsSoon();
   }
 
+
   // iPhoneが消音の再生も止めた時は、画面に触れた時に確認用プレーヤーの許可を取る（確認は止めない）
   document.addEventListener('pointerdown', () => {
     if (!needGesture) return;
@@ -589,8 +616,8 @@
 
   // 今回確認が終わった局はその結果、まだの局は前回覚えた結果で出す
   const visible = s => (current && current.id === s.id)
-    || (session[s.id] ? session[s.id].ok : checks[s.id]?.ok === true);
-  const categoryPending = key => stationsOf(key).some(s => pending.has(s.id));
+    || (usableUrls(s).length > 0 && (session[s.id] ? session[s.id].ok : checks[s.id]?.ok === true));
+  const categoryPending = key => stationsOf(key).some(s => pending.has(s.id)) || collectingKeys.has(key);
 
   // ---------- 画面 ----------
   const $ = sel => document.querySelector(sel);
@@ -598,7 +625,7 @@
 
   function rowHTML(s) {
     const active = current && current.id === s.id;
-    const fav = favorites.includes(s.id);
+    const fav = isFav(s);
     const icon = !active ? '▶' : (state === 'connecting' ? '…' : '■');
     return `<li class="row${active ? ' active' : ''}">
       <button class="play" data-id="${esc(s.id)}" aria-label="${esc(s.name)}を${active ? '止める' : '再生'}">
@@ -620,20 +647,21 @@
   function renderLists() {
     const q = norm(search);
     // お気に入り
-    const favStations = favorites.map(byId).filter(Boolean).filter(s => !q || matches(s, q));
+    const favStations = favorites.map(f => byKey(f.k) || favExtra().find(x => x.id === `fav-${f.k}`)).filter(Boolean).filter(s => !q || matches(s, q));
     $('#favorites').innerHTML = favStations.length
       ? `<h2>★ お気に入り</h2><ul>${favStations.map(rowHTML).join('')}</ul>` : '';
 
     const html = [];
     for (const c of categories) {
-      const list = stationsOf(c.key).filter(visible);
+      const list = stationsOf(c.key).filter(visible).slice(0, PER_CATEGORY);
       if (q) {
         const hits = norm(c.title).includes(q) ? list : list.filter(s => matches(s, q));
         if (hits.length) html.push(`<section><h2>${esc(c.title)}</h2><ul>${hits.map(rowHTML).join('')}</ul></section>`);
         continue;
       }
       const busy = categoryPending(c.key);
-      html.push(`<section><h2>${esc(c.title)}${busy && list.length ? ' <span class="checking">確認中…</span>' : ''}</h2>${list.length ? `<ul>${list.map(rowHTML).join('')}</ul>` : `<p class="note">${busy ? '確認中…' : '今は鳴らせる局がありません'}</p>`}</section>`);
+      const del = c.custom ? ` <button class="delgenre" data-delgenre="${esc(c.key)}">${armedGenre === c.key ? 'もう一度押すと消えます' : '消す'}</button>` : '';
+      html.push(`<section><h2>${esc(c.title)}${busy && list.length ? ' <span class="checking">確認中…</span>' : ''}${del}</h2>${list.length ? `<ul>${list.map(rowHTML).join('')}</ul>` : `<p class="note">${busy ? '確認中…' : '今は鳴らせる局がありません'}</p>`}</section>`);
     }
     if (q && !html.length && !favStations.length) html.push('<p class="note notfound">見つかりませんでした</p>');
     $('#lists').innerHTML = html.join('');
@@ -678,7 +706,10 @@
     if (t.dataset.id) { toggle(t.dataset.id); return; }
     if (t.dataset.fav) {
       const id = t.dataset.fav;
-      favorites = favorites.includes(id) ? favorites.filter(x => x !== id) : [...favorites, id];
+      const st = byId(id);
+      if (!st) return;
+      favorites = isFav(st) ? favorites.filter(f => f.k !== skey(st) && !st.urls.some(u => urlKey(u) === f.k))
+        : [...favorites, { k: skey(st), name: st.name, sub: st.sub || '', url: st.urls[0] }];
       save(LS.favs, favorites);
       renderLists();
       return;
@@ -728,57 +759,197 @@
   }
 
   // ---------- 公開されている無料局リスト（radio-browser.info）から局を足す ----------
-  async function loadDynamic() {
-    for (const c of categories) {
-      const queries = [
-        ...(c.rbTags || []).map(t => ({ path: `bytagexact/${encodeURIComponent(t)}` })),
-        ...(c.rbNames || []).map(n => ({ path: `byname/${encodeURIComponent(n.q)}`, match: n.match && new RegExp(n.match, 'i'), exclude: n.exclude && new RegExp(n.exclude, 'i'), label: n.label })),
-      ];
-      if (!queries.length) continue;
-      const cacheKey = `cr.dyn.${c.key}.v2`;
-      let found = null;
-      try {
-        found = await Promise.race([
-          (async () => {
-            const hosts = ['https://de1.api.radio-browser.info', 'https://de2.api.radio-browser.info', 'https://fi1.api.radio-browser.info', 'https://all.api.radio-browser.info'];
-            for (const h of hosts) {
-              try {
-                const out = [];
-                for (const q of queries) {
-                  const r = await fetchWithTimeout(`${h}/json/stations/${q.path}?hidebroken=true&order=clickcount&reverse=true&limit=40`, {}, 8000);
-                  if (!r.ok) throw new Error(`HTTP ${r.status}`);
-                  const arr = await r.json();
-                  out.push(...arr.filter(it => (!q.match || q.match.test(it.name || '')) && (!q.exclude || !q.exclude.test(it.name || ''))).map(it => ({ ...it, _label: q.label })));
-                }
-                return out;
-              } catch { /* 次のサーバーへ */ }
-            }
-            throw new Error('radio-browser.info に接続できませんでした');
-          })(),
-          new Promise((_, rej) => setTimeout(() => rej(new Error('10秒以内に応答がありませんでした')), 10000)),
-        ]);
-      } catch (e) {
-        found = load(cacheKey, []);
-        if (!found.length) quiet(`「${c.title}」の局一覧を追加で読み込めませんでした（内蔵の局だけ表示します）`, describe(e));
-      }
-      const known = new Set(c.stations.flatMap(s => s.urls));
-      const knownNames = new Set(c.stations.map(s => s.name.toLowerCase()));
-      const added = [];
-      for (const it of found || []) {
-        const url = it.url_resolved && it.url_resolved.startsWith('https://') ? it.url_resolved : (it.url && it.url.startsWith('https://') ? it.url : null);
-        const name = String(it.name || '').trim();
-        if (!url || !name || known.has(url) || knownNames.has(name.toLowerCase())) continue;
-        known.add(url); knownNames.add(name.toLowerCase());
-        added.push({ id: `rb-${it.stationuuid || url}`, name, sub: `${it._label || c.title}（${it.country || '海外'}）`, urls: [url] });
-        if (added.length >= 20) break;
-      }
-      if (found && found.length) save(cacheKey, found.slice(0, 80));
-      c.stations.push(...added);
-    }
-  }
+
 
   // ---------- 名前が完全一致する局を Radio Browser から取る（似た別の局には変えない） ----------
+  // ---------- 局集め（アプリが Radio Browser から分類ごとに候補を集める。鍵・登録・料金なし） ----------
   const RB_HOSTS = ['https://de1.api.radio-browser.info', 'https://de2.api.radio-browser.info', 'https://fi1.api.radio-browser.info', 'https://all.api.radio-browser.info'];
+  const RB_QUERIES = {
+    citypop: [{ tags: ['city pop'] }],
+    rock80s: [{ tags: ['80s rock'] }],
+    mellowrnb: [{ tags: ['r&b'] }, { tags: ['soul'] }, { name: 'Sade', match: /\bsade\b/i }],
+    michaeljackson: [{ name: 'Michael Jackson', match: /michael\s*jackson/i }],
+    prince: [{ name: 'Prince', match: /\bprince\b/i }],
+    milesdavis: [{ name: 'Miles Davis', match: /miles\s*davis/i }],
+    jazz: [{ tags: ['jazz'] }],
+    fusion: [{ tags: ['fusion'] }],
+    reggae: [{ tags: ['reggae'] }],
+    loversrock: [{ tags: ['lovers rock'] }],
+    hawaiianreggae: [{ tags: ['hawaii', 'reggae'] }],   // 両方のタグが付いた局
+  };
+  const PER_CATEGORY = 20;     // 1つの分類で出す局は20局まで
+  const CANDIDATES = 60;       // 1つの分類で取る候補（人気順）。鳴る局が20局になったら確認を止める
+  const DYN_KEY = key => `cr.dyn.${key}.v3`;
+  // Live365 と、長い広告を差し込む配信サービスは使わない
+  const BLOCKED = /(^|\.)(live365\.com|streamtheworld\.com|adswizz\.com|ihrhls\.com|tunein\.com|radiotime\.com|zeno\.fm|zenomedia\.com|spreaker\.com)$/i;
+  const blocked = u => { try { return BLOCKED.test(new URL(u).hostname) || /live365|adswizz/i.test(u); } catch { return true; } };
+  const usableUrls = s => (s.urls || []).filter(u => u.startsWith('https://') && !blocked(u));
+  const urlKey = u => { try { const x = new URL(u); return (x.hostname + x.pathname).toLowerCase().replace(/\/+$/, '').replace(/;$/, ''); } catch { return u; } };
+  const dynStats = {}; // key -> { fetched, candidates }
+
+  function addDynamic(c, list) {
+    const known = new Set(allStations().flatMap(s => s.urls.map(urlKey)));
+    const added = [];
+    for (const d of list) {
+      if (!d.urls.length || d.urls.some(u => known.has(urlKey(u)))) continue; // 同じ配信は1つにまとめる
+      d.urls.forEach(u => known.add(urlKey(u)));
+      d.cat = c.key;
+      c.stations.push(d); added.push(d);
+    }
+    return added;
+  }
+
+  async function rbSearch(q) {
+    // https で配信している局・壊れていない局だけ。タグは完全一致（reggae でレゲトンが混じらない）
+    const params = new URLSearchParams({ hidebroken: 'true', is_https: 'true', order: 'clickcount', reverse: 'true', limit: '200' });
+    if (q.tags) { params.set('tag', q.tags[0]); params.set('tagExact', 'true'); }
+    if (q.name) params.set('name', q.name);
+    let last;
+    for (const h of RB_HOSTS) {
+      try {
+        const r = await fetchWithTimeout(`${h}/json/stations/search?${params}`, {}, 9000);
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return await r.json();
+      } catch (e) { last = e; }
+    }
+    throw last || new Error('radio-browser.info に接続できませんでした');
+  }
+
+  async function collect(c) {
+    const qs = RB_QUERIES[c.key];
+    const raw = [];
+    for (const q of qs) {
+      const arr = await rbSearch(q);
+      for (const it of arr) {
+        const tags = String(it.tags || '').toLowerCase().split(',').map(t => t.trim());
+        if (q.tags && !q.tags.every(t => tags.includes(t.toLowerCase()))) continue;
+        if (q.match && !q.match.test(String(it.name || ''))) continue;
+        raw.push(it);
+      }
+    }
+    raw.sort((a, b) => (b.clickcount || 0) - (a.clickcount || 0)); // 人気のある順
+    const seen = new Set(), out = [];
+    for (const it of raw) {
+      const url = [it.url_resolved, it.url].find(u => u && u.startsWith('https://') && !blocked(u));
+      const name = String(it.name || '').trim();
+      if (!url || !name || seen.has(urlKey(url))) continue;
+      seen.add(urlKey(url));
+      out.push({ id: `rb-${it.stationuuid || urlKey(url)}`, name, sub: [it.country, (it.tags || '').split(',').slice(0, 2).join('・')].filter(Boolean).join('・') || c.title, urls: [url], dyn: true, pop: it.clickcount || 0 });
+      if (out.length >= CANDIDATES) break;
+    }
+    return out;
+  }
+
+  // 前回集めた候補はすぐに出す（確認済みの局がすぐ一覧に並ぶ）
+  function loadCachedDynamic() {
+    for (const c of categories) if (RB_QUERIES[c.key]) addDynamic(c, load(DYN_KEY(c.key), []));
+  }
+
+  async function loadDynamic() {
+    const targets = categories.filter(c => RB_QUERIES[c.key]);
+    targets.forEach(c => collectingKeys.add(c.key));
+    await Promise.all(targets.map(async c => {
+      try {
+        const list = await collect(c);
+        save(DYN_KEY(c.key), list);
+        dynStats[c.key] = { fetched: true, candidates: list.length };
+        const added = addDynamic(c, list);
+        enqueue(added);
+      } catch (e) {
+        dynStats[c.key] = { fetched: false, candidates: 0 };
+        quiet(`「${c.title}」の候補を集められませんでした（前回の候補と内蔵の局で表示します）`, describe(e));
+      } finally { collectingKeys.delete(c.key); renderListsSoon(); }
+    }));
+  }
+
+  // ---------- ジャンル追加（端末に覚える。最初からある分類は消せない） ----------
+  const JA_TERMS = {
+    'ボサノバ': 'bossa nova', 'ボサノヴァ': 'bossa nova', 'サルサ': 'salsa', 'ブルース': 'blues', 'カントリー': 'country',
+    'クラシック': 'classical', '演歌': 'enka', 'ロック': 'rock', 'ポップ': 'pop', 'ポップス': 'pop', 'ヒップホップ': 'hip hop',
+    'ハウス': 'house', 'テクノ': 'techno', 'ソウル': 'soul', 'ファンク': 'funk', 'ディスコ': 'disco', 'ゴスペル': 'gospel',
+    'ラテン': 'latin', 'アニソン': 'anime', 'ハワイアン': 'hawaiian', 'ラウンジ': 'lounge', 'チルアウト': 'chillout', 'チル': 'chillout',
+    'アンビエント': 'ambient', 'ローファイ': 'lofi', 'ケルト': 'celtic', 'シャンソン': 'chanson', 'タンゴ': 'tango',
+    'フラメンコ': 'flamenco', 'オールディーズ': 'oldies', 'メタル': 'metal', 'ヘビーメタル': 'heavy metal', 'ヘヴィメタル': 'heavy metal',
+    'パンク': 'punk', 'エレクトロ': 'electronic', 'ダンス': 'dance', 'kポップ': 'k-pop', 'jポップ': 'j-pop', '歌謡曲': 'kayokyoku',
+    'フォーク': 'folk', 'ブルーグラス': 'bluegrass', 'ジャズ': 'jazz', 'レゲエ': 'reggae', 'スカ': 'ska', 'クリスマス': 'christmas',
+    'ピアノ': 'piano', 'ギター': 'guitar', 'サントラ': 'soundtrack', '映画音楽': 'soundtrack', 'イージーリスニング': 'easy listening',
+    'ニューエイジ': 'new age', 'ヨットロック': 'yacht rock', 'ネオソウル': 'neo soul', 'スムースジャズ': 'smooth jazz',
+    'スムーズジャズ': 'smooth jazz', 'ゴスペル音楽': 'gospel', 'ワールド': 'world music', 'アフロビート': 'afrobeat',
+    'レゲトン': 'reggaeton', 'クンビア': 'cumbia', 'サンバ': 'samba', 'ドラムンベース': 'drum and bass', 'トランス': 'trance',
+    'ラップ': 'rap', 'グランジ': 'grunge', 'オルタナ': 'alternative', 'オルタナティブ': 'alternative', 'インディー': 'indie',
+    'バロック': 'baroque', 'オペラ': 'opera', 'ムード音楽': 'easy listening', 'ラジオドラマ': 'drama', '70年代': '70s', '80年代': '80s', '90年代': '90s',
+  };
+  const toTerm = t => {
+    const k = String(t || '').normalize('NFKC').trim().toLowerCase().replace(/[\s・]/g, '');
+    for (const [ja, en] of Object.entries(JA_TERMS)) if (k === ja.normalize('NFKC').toLowerCase()) return en;
+    return String(t || '').normalize('NFKC').trim();
+  };
+  const escRe = t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  let armedGenre = null, armTimer = null;   // 消す時は2回押す（1回目で確認の表示）
+  let customGenres = load(LS.custom, []);   // [{ key, title, term }]
+  function registerGenre(g) {
+    if (categories.some(c => c.key === g.key)) return categories.find(c => c.key === g.key);
+    const c = { key: g.key, title: g.title, stations: [], custom: true };
+    categories.push(c);
+    RB_QUERIES[g.key] = [{ tags: [g.term.toLowerCase()] }, { name: g.term, match: new RegExp(escRe(g.term), 'i') }]; // タグの完全一致と局名の両方
+    return c;
+  }
+  async function collectInto(c) {
+    collectingKeys.add(c.key); renderListsSoon(); startWorkers();
+    try {
+      const list = await collect(c);
+      save(DYN_KEY(c.key), list);
+      enqueue(addDynamic(c, list));
+    } catch (e) {
+      quiet(`「${c.title}」の候補を集められませんでした`, describe(e));
+    } finally { collectingKeys.delete(c.key); renderListsSoon(); }
+  }
+  function addGenre(title, word) {
+    title = String(title || '').trim(); word = String(word || '').trim() || title;
+    if (!title) return '名前を入れてください';
+    const term = toTerm(word);
+    const g = { key: `u-${Date.now().toString(36)}`, title, term };
+    customGenres.push(g); save(LS.custom, customGenres);
+    const c = registerGenre(g);
+    renderLists();
+    collectInto(c);
+    return '';
+  }
+  function removeGenre(key) {
+    customGenres = customGenres.filter(g => g.key !== key); save(LS.custom, customGenres);
+    const i = categories.findIndex(c => c.key === key && c.custom);
+    if (i >= 0) {
+      for (const s of categories[i].stations) { pending.delete(s.id); if (current && current.id === s.id) stop(); }
+      categories.splice(i, 1);
+    }
+    delete RB_QUERIES[key];
+    try { localStorage.removeItem(DYN_KEY(key)); } catch { /* 無視 */ }
+    renderLists();
+  }
+  function renderGenreForm(open) {
+    const el = $('#genreAdd');
+    el.innerHTML = open
+      ? `<div class="genreform"><input id="genreTitle" type="text" placeholder="ジャンル名（例：ボサノバ）" autocomplete="off">
+         <input id="genreWord" type="text" placeholder="探す言葉（歌手名も可。空なら名前で探す）" autocomplete="off">
+         <div class="genrebtns"><button id="genreOk">追加</button><button id="genreCancel" class="ghost">やめる</button></div><div id="genreMsg" class="note"></div></div>`
+      : '<button id="genreOpen" class="genreopen">＋ ジャンル追加</button>';
+    if (open) $('#genreTitle').focus();
+  }
+  document.addEventListener('click', ev => {
+    const t = ev.target.closest('button');
+    if (!t) return;
+    if (t.id === 'genreOpen') renderGenreForm(true);
+    else if (t.id === 'genreCancel') renderGenreForm(false);
+    else if (t.id === 'genreOk') {
+      const msg = addGenre($('#genreTitle').value, $('#genreWord').value);
+      if (msg) $('#genreMsg').textContent = msg; else renderGenreForm(false);
+    } else if (t.dataset.delgenre) {
+      const k = t.dataset.delgenre;
+      if (armedGenre === k) { armedGenre = null; removeGenre(k); }
+      else { armedGenre = k; renderLists(); clearTimeout(armTimer); armTimer = setTimeout(() => { armedGenre = null; renderLists(); }, 4000); }
+    }
+  });
+
   // ---------- 起動 ----------
   function start() {
     $('#version').textContent = VERSION;
@@ -791,9 +962,24 @@
       let reloaded = false;
       navigator.serviceWorker.addEventListener('controllerchange', () => { if (!reloaded && document.visibilityState === 'visible' && !current) { reloaded = true; location.reload(); } });
     }
-    Promise.all([
-      loadDynamic().catch(e => quiet('局一覧の追加読み込みでエラー', describe(e))),
-    ]).finally(() => { renderLists(); checkAll(); });
+    for (const g of customGenres) registerGenre(g);
+    renderGenreForm(false);
+    loadCachedDynamic();
+    // 前の版の星・音量アップ（局の番号で覚えていた物）を配信アドレスに移す
+    try {
+      const old = load(LS.favsOld, null);
+      if (Array.isArray(old) && old.length && !localStorage.getItem(LS.favs)) {
+        favorites = old.map(id => allStations().find(x => x.id === id)).filter(Boolean).map(st => ({ k: skey(st), name: st.name, sub: st.sub || '', url: st.urls[0] }));
+        save(LS.favs, favorites);
+      }
+      for (const [o, n, obj] of [[LS.boostOld, LS.boost, boostPref], [LS.noBoostOld, LS.noBoost, noBoost]]) {
+        const m = load(o, null);
+        if (m && !localStorage.getItem(n)) { for (const [id, v] of Object.entries(m)) { const st = allStations().find(x => x.id === id); if (st) obj[skey(st)] = v; } save(n, obj); }
+      }
+    } catch { /* 無視 */ }
+    renderLists();
+    checkAll();   // 前回の結果ですぐ一覧を出し、裏で確認し直す
+    loadDynamic().catch(e => quiet('候補集めでエラー', describe(e))).finally(() => renderListsSoon());
   }
   start();
 })();

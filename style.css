@@ -80,3 +80,11 @@ input.search { width: 100%; box-sizing: border-box; margin: 0 0 14px; padding: 1
 button.boost { margin-top: 10px; width: 100%; padding: 10px; border-radius: 10px; border: 1px solid var(--line); background: #2b2358; color: inherit; font: inherit; font-size: 15px; }
 button.boost.on { background: var(--accent); color: #fff; border-color: transparent; font-weight: 700; }
 button.boost.ng, button.boost:disabled { background: #3a3a44; color: #9a9aa6; border-color: #4a4a55; }
+.genreadd { margin: 0 0 14px; }
+button.genreopen { width: 100%; padding: 10px; border-radius: 12px; border: 1px dashed var(--line); background: transparent; color: inherit; font: inherit; }
+.genreform { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: #1c1640; }
+.genreform input { padding: 10px 12px; font-size: 16px; border-radius: 10px; border: 1px solid var(--line); background: #120e2a; color: inherit; }
+.genrebtns { display: flex; gap: 8px; }
+.genrebtns button { flex: 1; padding: 10px; border-radius: 10px; border: 0; background: var(--accent); color: #fff; font: inherit; font-weight: 700; }
+.genrebtns button.ghost { background: transparent; border: 1px solid var(--line); color: inherit; font-weight: 400; }
+button.delgenre { float: right; font-size: 12px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--sub); }

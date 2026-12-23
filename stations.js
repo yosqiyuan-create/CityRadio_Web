@@ -630,11 +630,6 @@ window.CR_CATEGORIES = [
  {
   "key": "loversrock",
   "title": "ラバーズロック",
-  "rbTags": [
-   "lovers rock",
-   "loversrock",
-   "lovers-rock"
-  ],
   "stations": [
    {
     "id": "blackberrylovers",
@@ -680,12 +675,12 @@ window.CR_CATEGORIES = [
     ]
    },
    {
-    "id": "pipeline2paradise",
-    "name": "Pipeline 2 Paradise",
-    "sub": "ハワイアンレゲエ",
+    "id": "hawaiireggaenetwork",
+    "name": "Hawaii Reggae Network",
+    "sub": "ハワイアンレゲエ（マウイ島）",
     "exact": true,
     "urls": [
-     "https://streaming.live365.com/a76908"
+     "https://ice8.securenetsystems.net/HRNO"
     ]
    }
   ]
