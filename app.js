@@ -2,12 +2,10 @@
 (() => {
   'use strict';
 
-  const VERSION = 'v1.0.12';
+  const VERSION = 'v1.0.13';
   const APP_TITLE = 'シティラジオ by Urushihara';
   const START_TIMEOUT_MS = 15000;   // これ以内に音が出なければ次の配信先へ
   const STALL_LIMIT_MS = 25000;     // 再生中にこれ以上止まったら再接続
-  const CHECK_PARALLEL = 6;
-  const PROBE_AUDIO_MS = 9000;
   const LS = { favs: 'cr.favs.v1', checks: 'cr.checks.v4' };
 
   // ---------- 保存 ----------
@@ -16,7 +14,6 @@
 
   let favorites = load(LS.favs, []);
   let checks = load(LS.checks, {});          // id -> { ok, url, reason, at }
-  let checking = { done: 0, total: 0, running: false };
 
   // ---------- 局 ----------
   const categories = window.CR_CATEGORIES || [];
@@ -57,10 +54,12 @@
   });
   window.addEventListener('unhandledrejection', ev => report('アプリ内で処理されなかったエラー', describe(ev.reason)));
 
+  const quietLog = [];
+  const quiet = (title, detail) => { quietLog.push(`[${stamp()}] ${title}\n${detail}`); };
   const hiddenText = () => {
-    const list = allStations().filter(s => checks[s.id] && !checks[s.id].ok);
+    const list = allStations().filter(s => session[s.id] && !session[s.id].ok);
     if (!list.length) return '';
-    return '【鳴らせなかったため一覧に並べていない局】\n' + list.map(s => `・${s.name}（${s.sub}）\n${checks[s.id].reason}`).join('\n');
+    return '【鳴らせなかったため一覧に並べていない局】\n' + list.map(s => `・${s.name}（${s.sub}）\n${session[s.id].reason || ''}`).join('\n');
   };
   const allErrorText = () => [
     `${APP_TITLE} ${VERSION} エラー全文`,
@@ -70,6 +69,7 @@
     '',
     ...errors.map(e => `[${e.at}] ${e.title}\n${e.detail}\n`),
     hiddenText(),
+    ...quietLog,
   ].join('\n');
 
   async function copyText(text) {
@@ -323,118 +323,137 @@
     for (const a of ['seekbackward', 'seekforward', 'seekto', 'previoustrack', 'nexttrack']) set(a, null);
   }
 
-  // ---------- 局の確認（鳴らせない局は並べない） ----------
+  // ---------- 通信 ----------
   function fetchWithTimeout(url, opts, ms) {
     const ctl = new AbortController();
     const t = setTimeout(() => ctl.abort(), ms);
     return fetch(url, { ...opts, signal: ctl.signal, cache: 'no-store' }).finally(() => clearTimeout(t));
   }
 
-  // 音声を実際に読み込めるかを、音を消した別のプレーヤーで確かめる（何も再生していない時だけ）
-  const probeAudio = new Audio();
-  probeAudio.muted = true;
-  probeAudio.setAttribute('playsinline', '');
-  probeAudio.preload = 'auto';
-  let probeLock = Promise.resolve();
-  const waitIdle = async () => { while (current) await new Promise(r => setTimeout(r, 1500)); };
-
-  // 鳴るかどうかは fetch では決めない。音を消した audio 要素で実際に再生し、再生位置が進んだら「鳴る」
+  // ---------- 局の確認（再生とは完全に別。音は出さない） ----------
+  // ・同時に2局まで。再生・停止・局の切り替えで止めたり、やり直したりしない
+  // ・1局8秒。終わらなければ後でもう1回だけ確認し、先の局へ進む
+  // ・2回とも確認できなかった局は、今回だけ一覧に出さない（データは消さない。次に開いた時にまた確認）
+  // ・確認の失敗はメイン画面に出さない
+  const CHECK_SLOTS = 2;
+  const CHECK_MS = 8000;
+  let probeMode = 'play';            // play: 消音で再生して確かめる / load: 読み込みだけで確かめる
   let needGesture = false;
-  function audioProbe(url) {
-    const run = async () => {
-      await waitIdle();
-      return new Promise(resolve => {
-        let done = false, start = null;
-        const finish = v => {
-          if (done) return; done = true;
-          clearTimeout(t); clearInterval(watch);
-          probeAudio.removeEventListener('timeupdate', tick);
-          probeAudio.removeEventListener('error', errH);
-          try { probeAudio.pause(); probeAudio.removeAttribute('src'); probeAudio.load(); } catch { /* 無視 */ }
-          resolve(v);
-        };
-        const tick = () => {
-          const ct = probeAudio.currentTime;
-          if (start === null) { start = ct; return; }
-          if (ct - start >= 0.5 || (ct > 0.5 && !probeAudio.paused)) finish({ ok: true });
-        };
-        const errH = () => finish({ ok: false, reason: 'audio要素で再生できませんでした。' + describe(probeAudio.error).replace(/\n/g, ' ') });
-        const t = setTimeout(() => finish({ ok: false, reason: `${PROBE_AUDIO_MS / 1000}秒以内に音が出ませんでした（audio要素で再生して確認）` }), PROBE_AUDIO_MS);
-        const watch = setInterval(() => { if (current) finish({ ok: null }); }, 500); // 再生を始めたら確認は後回し
-        probeAudio.addEventListener('timeupdate', tick);
-        probeAudio.addEventListener('error', errH);
-        probeAudio.src = url;
-        const p = probeAudio.play();
-        if (p && p.catch) p.catch(e => {
-          if (!e) return;
-          if (e.name === 'NotAllowedError') { needGesture = true; finish({ ok: null }); }
-          else if (e.name !== 'AbortError') finish({ ok: false, reason: `audio要素で再生できませんでした（${e.name}）。${e.message || ''}` });
-        });
+  const session = {};                // id -> { ok, reason }（今回の確認結果）
+  const pending = new Set();         // まだ確認が終わっていない局
+  let checkRunning = false;
+
+  function makeProbe() {
+    const a = new Audio();
+    a.muted = true; a.volume = 0; a.defaultMuted = true;
+    a.setAttribute('muted', ''); a.setAttribute('playsinline', '');
+    a.preload = 'auto';
+    return a;
+  }
+  const probes = Array.from({ length: CHECK_SLOTS }, makeProbe);
+
+  // 確認のせいで再生中の音が止まった時は、すぐ戻して、以後は読み込みだけで確かめる
+  function guardMain() {
+    if (current && state === 'playing' && !userStopped && audio.paused) {
+      probeMode = 'load';
+      audio.play().catch(() => {});
+    }
+  }
+
+  function probeUrl(a, url, ms) {
+    return new Promise(resolve => {
+      let done = false, start = null;
+      const mode = probeMode;
+      const finish = v => {
+        if (done) return; done = true;
+        clearTimeout(t);
+        a.removeEventListener('timeupdate', tick);
+        a.removeEventListener('canplay', ready);
+        a.removeEventListener('loadedmetadata', ready);
+        a.removeEventListener('error', err);
+        try { a.pause(); a.removeAttribute('src'); a.load(); } catch { /* 無視 */ }
+        guardMain();
+        resolve(v);
+      };
+      const tick = () => {
+        const ct = a.currentTime;
+        if (start === null) { start = ct; return; }
+        if (ct - start >= 0.3 || ct > 0.5) finish({ ok: true });
+      };
+      const ready = () => { if (mode === 'load' || needGesture) finish({ ok: true }); };
+      const err = () => finish({ ok: false, reason: 'audio要素で再生できませんでした。' + describe(a.error).replace(/\n/g, ' ') });
+      const t = setTimeout(() => finish({ ok: null, reason: `${Math.round(ms / 1000)}秒以内に確認できませんでした` }), ms);
+      a.addEventListener('timeupdate', tick);
+      a.addEventListener('canplay', ready);
+      a.addEventListener('loadedmetadata', ready);
+      a.addEventListener('error', err);
+      a.muted = true; a.volume = 0;
+      a.src = url;
+      if (mode === 'load') { try { a.load(); } catch (e) { finish({ ok: false, reason: describe(e) }); } return; }
+      const p = a.play();
+      if (p && p.catch) p.catch(e => {
+        if (!e || done) return;
+        if (e.name === 'NotAllowedError') { needGesture = true; return; } // 読み込みだけで確かめる
+        if (e.name !== 'AbortError') finish({ ok: false, reason: `audio要素で再生できませんでした（${e.name}）。${e.message || ''}` });
       });
-    };
-    const next = probeLock.then(run, run);
-    probeLock = next.catch(() => {});
-    return next;
+      setTimeout(guardMain, 300);
+    });
   }
 
-  async function probe(url) {
-    if (!url.startsWith('https://')) return { ok: false, reason: 'httpsではないため、iPhoneのWeb版では鳴らせません' };
-    return audioProbe(url);
-  }
-
-  async function checkStation(s) {
+  async function checkStation(a, s) {
+    if (!s.urls || !s.urls.length) return { ok: false, reason: '配信先がありません' };
+    const deadline = Date.now() + CHECK_MS;
     const reasons = [];
+    let timedOut = false;
     for (const u of s.urls) {
-      const r = await probe(u);
-      if (r.ok === null) return null; // 再生中のため確認を後回し
-      if (r.ok) return { ok: true, url: u, at: Date.now() };
+      const left = deadline - Date.now();
+      if (left < 500) { timedOut = true; break; }
+      if (!u.startsWith('https://')) { reasons.push(`${u}\n   → httpsではないため使いません`); continue; }
+      const r = await probeUrl(a, u, left);
+      if (r.ok) return { ok: true, url: u };
+      if (r.ok === null) timedOut = true;
       reasons.push(`${u}\n   → ${r.reason}`);
     }
-    return { ok: false, reason: reasons.join('\n'), at: Date.now() };
+    return { ok: timedOut ? null : false, reason: reasons.join('\n') || `${CHECK_MS / 1000}秒以内に確認できませんでした` };
   }
 
-  const pendingRecheck = new Set();
   async function checkAll() {
-    if (checking.running) return;
-    if (!navigator.onLine) { report('オフラインのため局の確認をしませんでした', '前回の確認結果で一覧を表示しています。'); return; }
+    if (checkRunning) return;
+    checkRunning = true;
     const list = allStations();
-    checking = { done: 0, total: list.length, running: true };
-    renderProgress();
-    let i = 0;
-    const worker = async () => {
-      while (i < list.length) {
-        const s = list[i++];
-        try { const r = await checkStation(s); if (r) checks[s.id] = r; else if (!needGesture) pendingRecheck.add(s.id); } catch (e) { checks[s.id] = { ok: false, reason: describe(e), at: Date.now() }; }
-        checking.done++;
-        renderProgress();
+    for (const s of list) { pending.add(s.id); delete session[s.id]; }
+    const queue = list.map(s => ({ s, round: 1 }));
+    renderListsSoon();
+    const worker = async a => {
+      while (queue.length) {
+        const job = queue.shift();
+        const { s } = job;
+        let r;
+        try { r = await checkStation(a, s); } catch (e) { r = { ok: false, reason: describe(e) }; }
+        if (r.ok === null && job.round === 1) { queue.push({ s, round: 2 }); continue; } // 後でもう1回だけ
+        session[s.id] = { ok: r.ok === true, reason: r.reason };
+        pending.delete(s.id);
+        if (r.ok === true) { checks[s.id] = { ok: true, url: r.url, at: Date.now() }; save(LS.checks, checks); }
+        else if (r.ok === false) { checks[s.id] = { ok: false, reason: r.reason, at: Date.now() }; save(LS.checks, checks); }
+        // 2回とも時間切れの局は、端末の記録はそのままにして今回だけ出さない
         renderListsSoon();
       }
     };
-    await Promise.all(Array.from({ length: CHECK_PARALLEL }, worker));
-    checking.running = false;
-    save(LS.checks, checks);
-    if (pendingRecheck.size) {
-      // 再生中で確かめられなかった局は、止めた後にもう一度確かめる
-      const ids = [...pendingRecheck]; pendingRecheck.clear();
-      waitIdle().then(async () => {
-        for (const id of ids) { const st = byId(id); if (!st) continue; const r = await checkStation(st); if (r) checks[id] = r; }
-        save(LS.checks, checks); renderLists(); renderErrors();
-      });
-    }
-    renderProgress();
-    renderLists();
-    renderErrors();
+    await Promise.all(probes.map(worker));
+    checkRunning = false;
+    renderListsSoon();
   }
 
-  // iPhoneが自動再生を止めた時は、画面に一度触れた時に確認をやり直す
+  // iPhoneが消音の再生も止めた時は、画面に触れた時に確認用プレーヤーの許可を取る（確認は止めない）
   document.addEventListener('pointerdown', () => {
-    if (!needGesture || checking.running) return;
-    needGesture = false;
-    probeAudio.play().catch(() => {}); // 触れた操作の中で一度許可を得る
-    checkAll();
+    if (!needGesture) return;
+    for (const a of probes) if (!a.src) a.play().catch(() => {});
   }, true);
 
-  const visible = s => checks[s.id]?.ok === true || (current && current.id === s.id);
+  // 今回確認が終わった局はその結果、まだの局は前回覚えた結果で出す
+  const visible = s => (current && current.id === s.id)
+    || (session[s.id] ? session[s.id].ok : checks[s.id]?.ok === true);
+  const categoryPending = key => stationsOf(key).some(s => pending.has(s.id));
 
   // ---------- 画面 ----------
   const $ = sel => document.querySelector(sel);
@@ -476,7 +495,8 @@
         if (hits.length) html.push(`<section><h2>${esc(c.title)}</h2><ul>${hits.map(rowHTML).join('')}</ul></section>`);
         continue;
       }
-      html.push(`<section><h2>${esc(c.title)}</h2>${list.length ? `<ul>${list.map(rowHTML).join('')}</ul>` : `<p class="note">${checking.running ? '確認中…' : '今は鳴らせる局がありません'}</p>`}</section>`);
+      const busy = categoryPending(c.key);
+      html.push(`<section><h2>${esc(c.title)}${busy && list.length ? ' <span class="checking">確認中…</span>' : ''}</h2>${list.length ? `<ul>${list.map(rowHTML).join('')}</ul>` : `<p class="note">${busy ? '確認中…' : '今は鳴らせる局がありません'}</p>`}</section>`);
     }
     if (q && !html.length && !favStations.length) html.push('<p class="note notfound">見つかりませんでした</p>');
     $('#lists').innerHTML = html.join('');
@@ -502,25 +522,16 @@
       <button id="stopBtn" aria-label="停止">■ 停止</button></div>${songLine}`;
   }
 
-  function renderProgress() {
-    const el = $('#progress');
-    if (checking.running) {
-      el.hidden = false;
-      el.textContent = `鳴らせる局を確認中… ${checking.done}/${checking.total}`;
-    } else el.hidden = true;
-  }
+  function renderProgress() { $('#progress').hidden = true; }
+
 
   function renderErrors() {
     const el = $('#errors');
-    const hidden = hiddenText();
-    const exactHidden = allStations().filter(st => st.exact && checks[st.id] && checks[st.id].ok === false);
-    if (!errors.length && !hidden) { el.hidden = true; el.innerHTML = ''; return; }
+    if (!errors.length) { el.hidden = true; el.innerHTML = ''; return; }
     el.hidden = false;
     el.innerHTML = `<h2>エラー・聞けない局（全文）</h2>
       <div class="errbtns"><button id="copyErr">エラーを全部コピー</button><button id="clearErr" class="ghost">消す</button></div>
-      ${errors.map(e => `<pre>[${esc(e.at)}] ${esc(e.title)}\n${esc(e.detail)}</pre>`).join('')}
-      ${exactHidden.map(st => `<pre>【一覧に並べていない局】${esc(st.name)}（別の局には変えていません）\n${esc(checks[st.id].reason)}</pre>`).join('')}
-      ${hidden ? `<details open><summary>並べていない局と理由（全文）</summary><pre>${esc(hidden)}</pre></details>` : ''}`;
+      ${errors.map(e => `<pre>[${esc(e.at)}] ${esc(e.title)}\n${esc(e.detail)}</pre>`).join('')}`;
   }
 
   // ---------- 操作 ----------
@@ -569,7 +580,7 @@
       if ('caches' in window) {
         for (const k of await caches.keys()) if (k.startsWith('cityradio-')) await caches.delete(k);
       }
-      localStorage.removeItem(LS.checks); // 局の確認もやり直す（お気に入りは残す）
+      // お気に入りと確認の記録は残す（確認は開いた後に裏でやり直す）
       location.reload();
     } catch (e) {
       report('更新に失敗しました', describe(e));
@@ -610,7 +621,7 @@
         ]);
       } catch (e) {
         found = load(cacheKey, []);
-        if (!found.length) report(`「${c.title}」の局一覧を追加で読み込めませんでした（内蔵の局だけ表示します）`, describe(e));
+        if (!found.length) quiet(`「${c.title}」の局一覧を追加で読み込めませんでした（内蔵の局だけ表示します）`, describe(e));
       }
       const known = new Set(c.stations.flatMap(s => s.urls));
       const knownNames = new Set(c.stations.map(s => s.name.toLowerCase()));
@@ -643,7 +654,7 @@
       navigator.serviceWorker.addEventListener('controllerchange', () => { if (!reloaded && document.visibilityState === 'visible' && !current) { reloaded = true; location.reload(); } });
     }
     Promise.all([
-      loadDynamic().catch(e => report('局一覧の追加読み込みでエラー', describe(e))),
+      loadDynamic().catch(e => quiet('局一覧の追加読み込みでエラー', describe(e))),
     ]).finally(() => { renderLists(); checkAll(); });
   }
   start();
