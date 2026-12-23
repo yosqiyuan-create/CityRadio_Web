@@ -2,11 +2,11 @@
 (() => {
   'use strict';
 
-  const VERSION = 'v1.0.15';
+  const VERSION = 'v1.0.16';
   const APP_TITLE = 'シティラジオ by Urushihara';
   const START_TIMEOUT_MS = 15000;   // これ以内に音が出なければ次の配信先へ
   const STALL_LIMIT_MS = 25000;     // 再生中にこれ以上止まったら再接続
-  const LS = { favsOld: 'cr.favs.v1', favs: 'cr.favs.v2', boostOld: 'cr.boost.v1', noBoostOld: 'cr.noBoost.v1', checks: 'cr.checks.v4', boost: 'cr.boost.v2', noBoost: 'cr.noBoost.v2', custom: 'cr.genres.v1' };
+  const LS = { favsOld: 'cr.favs.v1', favs: 'cr.favs.v2', boostOld: 'cr.boost.v1', noBoostOld: 'cr.noBoost.v1', checks: 'cr.checks.v4', custom: 'cr.genres.v1' };
 
   // ---------- 保存 ----------
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch { return d; } };
@@ -133,143 +133,9 @@
     });
   }
 
-  // ---------- 音量アップ（切 → 150% → 200% → 切） ----------
-  // 本体のプレーヤーには手を付けず、同じ配信を2台目のプレーヤーで受けて Web Audio で大きくする。
-  // 2台目から音が出たのを確かめてから本体を消音にするので、無音の時間は作らない。
-  // 局によっては他サイトからの増幅を許していない（無音になる）ため、その局は覚えて次から試さない。
-  let boostPref = load(LS.boost, {});     // id -> 1.5 | 2（効いた音量）
-  let noBoost = load(LS.noBoost, {});     // id -> true（音量アップ不可）
-  let boostState = 'off';                 // off | trying | on
-  let boostLevel = 0;
-  let boostGen = 0;
-  let actx = null, bEl = null, gainNode = null, analyser = null;
-
-  function ensureGraph() {
-    if (actx) return true;
-    const AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) return false;
-    actx = new AC();
-    bEl = new Audio();
-    // 増幅するには配信側の許可（CORS）が要るため、この音量アップ用プレーヤーだけ crossOrigin を付ける。
-    // 本体の再生と局の確認には付けない
-    bEl.crossOrigin = 'anonymous';
-    bEl.setAttribute('playsinline', '');
-    bEl.preload = 'auto';
-    const src = actx.createMediaElementSource(bEl);
-    analyser = actx.createAnalyser(); analyser.fftSize = 2048;
-    gainNode = actx.createGain(); gainNode.gain.value = 0;
-    // 音が割れないよう、大きくなり過ぎた所を抑える（リミッター）
-    const limiter = actx.createDynamicsCompressor();
-    limiter.threshold.value = -3; limiter.knee.value = 0; limiter.ratio.value = 20;
-    limiter.attack.value = 0.002; limiter.release.value = 0.2;
-    src.connect(analyser);
-    src.connect(gainNode); gainNode.connect(limiter); limiter.connect(actx.destination);
-    return true;
-  }
-  // 局を押した時（ユーザー操作の中）に準備だけしておく
-  function boostWarm() {
-    try { if (ensureGraph() && actx.state !== 'running') actx.resume().catch(() => {}); } catch { /* 無視 */ }
-  }
-  function boostOff() {
-    boostGen++;
-    if (gainNode) gainNode.gain.value = 0;
-    if (bEl) { try { bEl.pause(); bEl.removeAttribute('src'); bEl.load(); } catch { /* 無視 */ } }
-    audio.muted = false;   // 本体の音は止めずに、そのまま通常再生へ
-    boostState = 'off'; boostLevel = 0;
-  }
-  function peakNow(buf) {
-    analyser.getFloatTimeDomainData(buf);
-    let p = 0; for (let i = 0; i < buf.length; i++) { const v = Math.abs(buf[i]); if (v > p) p = v; }
-    return p;
-  }
-  function boostStart(level) {
-    const station = current;
-    if (!station || state !== 'playing' || !playingUrl || document.hidden || noBoost[skey(station)]) return;
-    if (!ensureGraph()) return;
-    if (actx.state !== 'running') actx.resume().catch(() => {});
-    boostOff();
-    const my = ++boostGen;
-    boostState = 'trying'; boostLevel = level;
-    renderNowPlaying();
-    const t0 = Date.now();
-    let playingAt = 0, silentSince = 0;
-    const onPlaying = () => { if (!playingAt) playingAt = Date.now(); };
-    const onBroken = () => {
-      if (my !== boostGen) return;
-      if (boostState === 'trying' && !audio.paused) {
-        // 配信側が増幅を許していない → この局は音量アップ不可として覚える
-        cleanup(); boostOff();
-        noBoost[skey(station)] = true; save(LS.noBoost, noBoost); delete boostPref[skey(station)]; save(LS.boost, boostPref);
-        renderNowPlaying(); return;
-      }
-      if (boostState === 'on') { cleanup(); boostOff(); renderNowPlaying(); }
-    };
-    bEl.addEventListener('playing', onPlaying);
-    bEl.addEventListener('error', onBroken);
-    bEl.addEventListener('ended', onBroken);
-    bEl.src = playingUrl;
-    const p = bEl.play(); if (p && p.catch) p.catch(() => {});
-    const buf = new Float32Array(analyser.fftSize);
-    const cleanup = () => { clearInterval(iv); bEl.removeEventListener('playing', onPlaying); bEl.removeEventListener('error', onBroken); bEl.removeEventListener('ended', onBroken); };
-    const iv = setInterval(() => {
-      if (my !== boostGen || !current || current.id !== station.id) { cleanup(); return; }
-      const peak = peakNow(buf);
-      const now = Date.now();
-      if (boostState === 'trying') {
-        if (peak > 0.0005 && actx.state === 'running') {
-          gainNode.gain.value = boostLevel;
-          audio.muted = true;          // 2台目の大きい音に切り替え
-          boostState = 'on';
-          boostPref[skey(station)] = boostLevel; save(LS.boost, boostPref);
-          renderNowPlaying();
-        } else if (playingAt && now - playingAt > 2500) {
-          // 再生は始まったのに無音 → この局は音量アップ不可として覚える
-          cleanup();
-          const silent = actx.state === 'running';
-          boostOff();
-          if (silent) { noBoost[skey(station)] = true; save(LS.noBoost, noBoost); delete boostPref[skey(station)]; save(LS.boost, boostPref); }
-          renderNowPlaying();
-        } else if (now - t0 > 8000) {
-          cleanup(); boostOff(); renderNowPlaying(); // つながらない時は通常再生のまま
-        }
-        return;
-      }
-      // 増幅中に2台目が黙ったら、すぐ通常再生へ戻す
-      if (peak > 0.0005) silentSince = 0;
-      else if (!silentSince) silentSince = now;
-      else if (now - silentSince > 2500) { cleanup(); boostOff(); renderNowPlaying(); }
-    }, 100);
-  }
-  function boostCycle() {
-    if (!current || noBoost[skey(current)]) return;
-    boostWarm();
-    const cur = boostState === 'off' ? 0 : boostLevel;
-    const next = cur === 0 ? 1.5 : cur === 1.5 ? 2 : 0;
-    if (next === 0) { boostOff(); delete boostPref[skey(current)]; save(LS.boost, boostPref); renderNowPlaying(); return; }
-    if (boostState === 'on') { boostLevel = next; gainNode.gain.value = next; boostPref[skey(current)] = next; save(LS.boost, boostPref); renderNowPlaying(); return; }
-    boostStart(next);
-  }
-  function boostAuto() {
-    if (current && boostPref[skey(current)] && !noBoost[skey(current)]) boostStart(boostPref[skey(current)]);
-  }
-  function boostButton() {
-    if (!current || state !== 'playing') return '';
-    if (noBoost[skey(current)]) return '<button id="boostBtn" class="boost ng" disabled>音量アップ不可</button>';
-    const label = boostState === 'trying' ? `音量アップ ${Math.round(boostLevel * 100)}%…`
-      : boostState === 'on' ? `音量アップ ${Math.round(boostLevel * 100)}%` : '音量アップ 切';
-    return `<button id="boostBtn" class="boost${boostState === 'on' ? ' on' : ''}">${label}</button>`;
-  }
-  // 画面を閉じたり他のアプリを開いた時は、通常再生に戻して音だけ続ける
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) { if (boostState !== 'off') { boostOff(); renderNowPlaying(); } }
-    else if (current && state === 'playing' && boostState === 'off') boostAuto();
-  });
-  window.addEventListener('pagehide', () => { if (boostState !== 'off') boostOff(); });
-
   function stop() {
     gen++;
     stopMeta();
-    boostOff();
     userStopped = true;
     clearInterval(resumeTimer); resumeTimer = null;
     stopAudio();
@@ -281,7 +147,6 @@
     const s = byId(id);
     if (!s) return;
     if (current && current.id === s.id) { stop(); return; }
-    boostWarm();
     reconnects = 0;
     play(s);
   }
@@ -291,7 +156,6 @@
     userStopped = false;
     clearInterval(resumeTimer); resumeTimer = null;
     stopMeta();
-    boostOff();
     current = station;
     lastStation = station;
     setState('connecting', '接続中…');
@@ -356,7 +220,6 @@
     if (ok) {
       setState('playing');
       startMeta(station, playingUrl);
-      boostAuto();
       return;
     }
     stopAudio();
@@ -684,7 +547,7 @@
           <button id="copySong" class="copysong">曲名をコピー</button></div>`
         : `<div class="song"><div class="songtext"><span class="songtitle none">曲名なし</span></div></div>`);
     el.innerHTML = `<div class="nowtop"><div class="nowtext"><div class="nowname">${esc(current.name)}</div><div class="nowstate ${state}">${esc(label)}</div></div>
-      <button id="stopBtn" aria-label="停止">■ 停止</button></div>${songLine}${boostButton()}`;
+      <button id="stopBtn" aria-label="停止">■ 停止</button></div>${songLine}`;
   }
 
   function renderProgress() { $('#progress').hidden = true; }
@@ -715,7 +578,6 @@
       return;
     }
     if (t.id === 'stopBtn') { stop(); return; }
-    if (t.id === 'boostBtn') { boostCycle(); return; }
     if (t.id === 'copyErr') {
       const ok = await copyText(allErrorText());
       t.textContent = ok ? 'コピーしました' : 'コピーできませんでした（長押しで選んでください）';
@@ -770,7 +632,6 @@
     mellowrnb: [{ tags: ['r&b'] }, { tags: ['soul'] }, { name: 'Sade', match: /\bsade\b/i }],
     michaeljackson: [{ name: 'Michael Jackson', match: /michael\s*jackson/i }],
     prince: [{ name: 'Prince', match: /\bprince\b/i }],
-    milesdavis: [{ name: 'Miles Davis', match: /miles\s*davis/i }],
     jazz: [{ tags: ['jazz'] }],
     fusion: [{ tags: ['fusion'] }],
     reggae: [{ tags: ['reggae'] }],
@@ -965,17 +826,21 @@
     for (const g of customGenres) registerGenre(g);
     renderGenreForm(false);
     loadCachedDynamic();
-    // 前の版の星・音量アップ（局の番号で覚えていた物）を配信アドレスに移す
+    // 前の版の星（局の番号で覚えていた物）を配信アドレスに移す
     try {
       const old = load(LS.favsOld, null);
       if (Array.isArray(old) && old.length && !localStorage.getItem(LS.favs)) {
         favorites = old.map(id => allStations().find(x => x.id === id)).filter(Boolean).map(st => ({ k: skey(st), name: st.name, sub: st.sub || '', url: st.urls[0] }));
         save(LS.favs, favorites);
       }
-      for (const [o, n, obj] of [[LS.boostOld, LS.boost, boostPref], [LS.noBoostOld, LS.noBoost, noBoost]]) {
-        const m = load(o, null);
-        if (m && !localStorage.getItem(n)) { for (const [id, v] of Object.entries(m)) { const st = allStations().find(x => x.id === id); if (st) obj[skey(st)] = v; } save(n, obj); }
-      }
+      // 音量アップの記憶は消す（v1.0.16で音量アップをやめた）
+      for (const k of [LS.boostOld, LS.noBoostOld, 'cr.boost.v2', 'cr.noBoost.v2']) localStorage.removeItem(k);
+      // マイルス・デイビスの分類は消したので、その局の星も消す（他の分類の星は残す）
+      const milesKeys = new Set(['streaming.exclusive.radio/er/milesdavis/icecast.audio',
+        ...load('cr.dyn.milesdavis.v3', []).flatMap(x => (x.urls || []).map(urlKey))]);
+      const kept = favorites.filter(f => !milesKeys.has(f.k));
+      if (kept.length !== favorites.length) { favorites = kept; save(LS.favs, favorites); }
+      localStorage.removeItem('cr.dyn.milesdavis.v3');
     } catch { /* 無視 */ }
     renderLists();
     checkAll();   // 前回の結果ですぐ一覧を出し、裏で確認し直す

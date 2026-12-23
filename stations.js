@@ -299,21 +299,6 @@ window.CR_CATEGORIES = [
   ]
  },
  {
-  "key": "milesdavis",
-  "title": "マイルス・デイビス",
-  "stations": [
-   {
-    "id": "ex-milesdavis",
-    "name": "Exclusively Miles Davis",
-    "sub": "マイルス・デイビス専門",
-    "exact": true,
-    "urls": [
-     "https://streaming.exclusive.radio/er/milesdavis/icecast.audio"
-    ]
-   }
-  ]
- },
- {
   "key": "jazz",
   "title": "ジャズ",
   "stations": [
