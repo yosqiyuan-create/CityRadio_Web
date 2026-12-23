@@ -299,18 +299,24 @@ window.CR_CATEGORIES = [
   ]
  },
  {
-  "key": "jazz",
-  "title": "ジャズ",
+  "key": "milesdavis",
+  "title": "マイルス・デイビス",
   "stations": [
    {
     "id": "ex-milesdavis",
     "name": "Exclusively Miles Davis",
-    "sub": "マイルス・デイビス専門（Exclusive Radio 公式の直接配信）",
+    "sub": "マイルス・デイビス専門",
     "exact": true,
     "urls": [
      "https://streaming.exclusive.radio/er/milesdavis/icecast.audio"
     ]
-   },
+   }
+  ]
+ },
+ {
+  "key": "jazz",
+  "title": "ジャズ",
+  "stations": [
    {
     "id": "jazzsakura",
     "name": "Jazz Sakura",
@@ -657,6 +663,30 @@ window.CR_CATEGORIES = [
      "https://online.jamminvibezradio.com/listen/reggae/stream"
     ],
     "lookup": "Reggae Classics Mix"
+   }
+  ]
+ },
+ {
+  "key": "hawaiianreggae",
+  "title": "ハワイアンレゲエ",
+  "stations": [
+   {
+    "id": "surfshack",
+    "name": "Surf Shack Radio",
+    "sub": "ハワイアンレゲエ（ハワイ）",
+    "exact": true,
+    "urls": [
+     "https://la2.indexcom.com/hls/disco/program.m3u8"
+    ]
+   },
+   {
+    "id": "pipeline2paradise",
+    "name": "Pipeline 2 Paradise",
+    "sub": "ハワイアンレゲエ",
+    "exact": true,
+    "urls": [
+     "https://streaming.live365.com/a76908"
+    ]
    }
   ]
  }
